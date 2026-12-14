@@ -31,7 +31,7 @@ class CoverageRoom(Room):
         _, labels = cv2.connectedComponents(clear.astype('uint8'), connectivity=4)
         connected = labels == labels[start[1], start[0]]
         # Leave the forward braking corridor plus turning room at corners.
-        return start, connected, connected & (obstacles > self.radius + .36)
+        return start, connected, connected & (obstacles > self.radius + .30)
 
     def schedule(self, start, area):
         contours, _ = cv2.findContours(area.astype('uint8'), cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
