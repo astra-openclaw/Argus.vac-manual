@@ -47,8 +47,11 @@ class BridgeHandler(BaseHTTPRequestHandler):
         if self.path not in allowed:
             self.reply(404, {"error": "Unknown bridge request"})
             return
+        queued_at = time.monotonic()
         try:
             with self.server.usb_lock:
+                if self.path == "/auto/drive" and time.monotonic() - queued_at > .080:
+                    raise ControlError("Drive request expired waiting for serial port")
                 result = self.server.controller.request(self.path, values)
             self.reply(result.get("status", 200), result)
         except (ControlError, OSError) as error:
@@ -268,8 +271,8 @@ def main(argv=None):
         while not ended.wait(0.1 if guard or hub else 0.5):
             # A USB reconnect invalidates the old descriptor even if this
             # process is still running. Probe without renewing any drive lease.
-            with server.usb_lock:
-                if time.monotonic() >= next_health:
+            if time.monotonic() >= next_health:
+                with server.usb_lock:
                     gpio_map = profile.get("gpio_map") is True
                     state = poll_state(controller, hub, gpio_map)
                     if gpio_map and not map_confirmed and getattr(controller, "map_accepted", False):
@@ -277,7 +280,10 @@ def main(argv=None):
                         map_confirmed = True
                     follower = claim_phone_start(controller, state, follower, roam_args=roam_args)
                     next_health = time.monotonic() + 0.5
-                if guard:
+            # A drive request must not queue behind both the map and the
+            # camera publisher. Assisted manual still needs fresh reports.
+            elif guard and (state.get("mode") != "auto" or state.get("assist")):
+                with server.usb_lock:
                     guard.tick(state)
             if hub:
                 hub.relay_once()

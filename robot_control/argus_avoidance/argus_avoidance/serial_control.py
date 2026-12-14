@@ -61,8 +61,15 @@ class SerialAutoClient(ESP32AutoClient):
             if self.port.write(packet) != len(packet):
                 raise ControlError("Incomplete serial control write")
             deadline = time.monotonic() + self.timeout
+            received = 0
+            needed = 8
             while time.monotonic() < deadline:
-                self.buffer.extend(self.port.read(512))
+                # Read just the header, then the declared payload. A fixed
+                # 512-byte read waits for its timeout even after a full reply.
+                chunk = self.port.read(needed)
+                received += len(chunk)
+                self.buffer.extend(chunk)
+                needed = max(1, 8 - len(self.buffer))
                 while len(self.buffer) >= 8:
                     start = self.buffer.find(b"AVR1")
                     if start < 0:
@@ -76,6 +83,7 @@ class SerialAutoClient(ESP32AutoClient):
                         del self.buffer[0]
                         continue
                     if len(self.buffer) < length + 8:
+                        needed = length + 8 - len(self.buffer)
                         break
                     data = bytes(self.buffer[8:8+length])
                     del self.buffer[:8+length]
@@ -95,8 +103,8 @@ class SerialAutoClient(ESP32AutoClient):
                               f"reset_reason={reply.get('reset_reason')}", flush=True)
                     return reply
         except (OSError, ValueError) as error:
-            raise ControlError("Serial control connection failed") from error
-        raise ControlError("ESP32 serial control reply timed out")
+            raise ControlError(f"Serial {action} failed ({type(error).__name__})") from error
+        raise ControlError(f"ESP32 serial {action} reply timed out ({received} bytes received)")
 
     def relay_camera(self, frame):
         """Small optional phone previews fit between the control heartbeats."""

@@ -55,6 +55,13 @@ class USBBridgeTests(unittest.TestCase):
             self.assertEqual(response.read(), b"")
         self.assertEqual(self.server.controller.calls[1][1]["seq"], "1")
 
+    def test_late_drive_never_reaches_serial_port(self):
+        with mock.patch("argus_avoidance.usb_bridge.time", monotonic=mock.Mock(side_effect=[1., 1.1])):
+            with self.assertRaises(urllib.error.HTTPError) as error:
+                self.call("/auto/drive", b"session=a&seq=1&l=5&r=5")
+        self.assertEqual(error.exception.code, 503)
+        self.assertEqual(self.server.controller.calls, [])
+
     def test_rejection_status_survives_transport(self):
         self.server.controller.fail = True
         with self.assertRaises(urllib.error.HTTPError) as error:
