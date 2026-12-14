@@ -161,6 +161,23 @@ class IndoorTests(unittest.TestCase):
                 return result, (out/"end.txt").read_text().strip()
             return result, None
 
+    def test_timeout_retains_unacknowledged_command_without_retry(self):
+        reader, client = Reader(), Mock()
+        client.drive.side_effect = TimeoutError("reply timeout")
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)/"run"
+            result = run(reader, CoverageRoom(.23), 1, (7.5,.08,0), out, client, 7,
+                         clock=lambda: reader.now, sleep=lambda _: None, emit=lambda _: None)
+            self.assertEqual(result, 1)
+            client.drive.assert_called_once()
+            client.stop.assert_called_once()
+            last = json.loads((out/"scans.jsonl").read_text().splitlines()[-1])
+            self.assertEqual(last["requested"], list(client.drive.call_args.args))
+            self.assertNotIn("ack_ms", last)
+            self.assertEqual(len(last["ranges"]), 72)
+            self.assertEqual(json.loads((out/"diagnostics.json").read_text())["reason"],
+                             "reply timeout")
+
     def test_preview_saves_private_map(self):
         self.assertEqual(self.trial(Reader()), (0, "Time limit"))
 

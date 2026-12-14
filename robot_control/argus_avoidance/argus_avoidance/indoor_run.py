@@ -13,6 +13,27 @@ from .coverage_room import CoverageRoom
 from .roam import RoamClient
 
 
+def save_diagnostics(folder, samples, pose, reason, gap, preview):
+    """Keep scans on the Pi for offline replay, including the last failed command."""
+    with (folder/"scans.jsonl").open("x") as output:
+        for sample in samples:
+            sweep = sample.pop("sweep")
+            sample.update(sequence=sweep.sequence, started=sweep.started,
+                          finished=sweep.finished, nodes=sweep.nodes,
+                          ranges=[v if math.isfinite(v) else None for v in sweep.ranges])
+            print(json.dumps(sample, allow_nan=False), file=output)
+    report = dict(preview=preview, sensor_pose=pose, reason=reason, gap=gap,
+                  scans=len(samples), last_sequence=samples[-1]["sequence"] if samples else None)
+    (folder/"diagnostics.json").write_text(json.dumps(report, indent=2))
+
+
+def send_wheels(client, sample, left, right, clock):
+    sample["requested"] = [left, right]
+    sent = clock()
+    client.drive(left, right)
+    sample["ack_ms"] = round(1000*(clock()-sent), 1)
+
+
 def run(reader, room, seconds, pose, folder, client=None, epoch=None,
         clock=time.monotonic, sleep=time.sleep, cancelled=lambda: False, emit=print):
     start = clock()
@@ -28,12 +49,15 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
     forward_origin = None
     reason = "Time limit"
     result = 0
+    samples = []
+    created = False
     try:
         if not math.isfinite(seconds) or not 0 < seconds <= 90:
             raise ValueError("Invalid trial duration")
         if client and (type(epoch) is not int or not 0 <= epoch <= 0xffffffff):
             raise ValueError("Phone start required")
         folder.mkdir(parents=True, exist_ok=False)
+        created = True
         with (folder/"trace.jsonl").open("x") as log:
             while clock()-start < seconds:
                 if cancelled():
@@ -57,13 +81,15 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
                         and sweep.started <= sweep.finished <= now):
                     raise Lost("Delayed or invalid sweep")
                 last_seq, last_fresh = sweep.sequence, now
+                sample = dict(sweep=sweep, t=now-start, age_ms=round(1000*(now-sweep.started), 1))
+                samples.append(sample)
                 scan = sweep.scan(*pose)
                 missing = [i for i, r in enumerate(scan.ranges) if math.isnan(r)]
                 if len(scan.ranges) == 72 and len(missing) == 1 and all(
                         math.isnan(r) or .05 <= r <= 12 for r in scan.ranges):
                     # Never map partial data or reuse the previous wheel command.
                     if armed:
-                        client.drive(0, 0)
+                        send_wheels(client, sample, 0, 0, clock)
                     gaps += 1
                     record = json.dumps(dict(t=round(now-start, 3), sweep=last_seq,
                                              pose=room.pose.round(4).tolist(),
@@ -118,7 +144,7 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
                         raise Lost("Command exceeds indoor cap")
                     if cancelled() or clock()-start >= seconds or clock()-sweep.started > .32:
                         raise Lost("Command expired")
-                    client.drive(left, right)
+                    send_wheels(client, sample, left, right, clock)
                     if min(left, right) <= 0:
                         forward_origin = None
                     elif forward_origin is None:
@@ -130,7 +156,7 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
                 if previous != state or room.frames % 10 == 0:
                     emit(record)
                 previous = state
-                if room.frames % 20 == 0:
+                if not armed and room.frames % 20 == 0:
                     room.save(folder)
             if not room.frames:
                 raise Lost("No usable scan")
@@ -143,9 +169,14 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
     if gap is not None:
         emit(json.dumps(gap))
     emit(("STOP " if result else "END ") + reason)
+    if created:
+        (folder/"end.txt").write_text(reason+"\n")
+        try:
+            save_diagnostics(folder, samples, pose, reason, gap, client is None)
+        except (OSError, ValueError) as error:
+            emit(f"Could not save scan diagnostics: {error}")
     if room.frames:
         room.save(folder)
-        (folder/"end.txt").write_text(reason+"\n")
     return result
 
 
