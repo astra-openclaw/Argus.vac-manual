@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import numpy as np
 
@@ -186,6 +186,20 @@ class IndoorTests(unittest.TestCase):
                 self.assertEqual(result, 0)
                 self.assertTrue(any(commands[5+count]))
             client.stop.assert_called_once()
+
+    def test_backward_travel_stops_forward_drive(self):
+        reader, client = Reader(), Mock()
+        x = 0.
+        def reverse(left, right):
+            nonlocal x
+            self.assertGreater(min(left, right), 0)
+            x -= .01
+            reader.world = room_world(a=1.1-x, c=1.3+x)
+        client.drive.side_effect = reverse
+        with patch.object(CoverageRoom, "command", return_value=(12, 12, "Perimeter")):
+            self.assertEqual(self.trial(reader, client),
+                             (1, "Measured reverse motion during forward drive"))
+        client.stop.assert_called_once()
 
     def test_no_motion_disarms(self):
         result, reason = self.trial(Reader(), Mock(), seconds=5)

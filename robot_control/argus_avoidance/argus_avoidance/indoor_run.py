@@ -24,6 +24,7 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
     baseline = None
     baseline_at = start
     turning_at = None
+    forward_origin = None
     reason = "Time limit"
     result = 0
     try:
@@ -68,6 +69,14 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
                     continue
                 gaps = 0
                 room.observe(scan)
+                if forward_origin is not None:
+                    x, y, yaw = forward_origin
+                    progress = ((room.pose[0]-x)*math.cos(yaw)
+                                + (room.pose[1]-y)*math.sin(yaw))
+                    if progress < -.025:
+                        raise Lost("Measured reverse motion during forward drive")
+                    if progress > .05 or abs(room.pose[2]-yaw) > .35:
+                        forward_origin = room.pose.copy()
                 try:
                     left, right, state = room.command()
                 except Lost as error:
@@ -103,6 +112,10 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
                     if cancelled() or clock()-start >= seconds or clock()-sweep.started > .32:
                         raise Lost("Command expired")
                     client.drive(left, right)
+                    if min(left, right) <= 0:
+                        forward_origin = None
+                    elif forward_origin is None:
+                        forward_origin = room.pose.copy()
                 record = json.dumps(dict(t=round(now-start, 3), sweep=last_seq,
                                          pose=room.pose.round(4).tolist(), state=state,
                                          wheels=[left, right], preview=client is None))
