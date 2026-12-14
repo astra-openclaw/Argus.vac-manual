@@ -76,6 +76,7 @@ def xy(cell):
 
 
 class Room:
+    half_width = 5
     def __init__(self, radius):
         if not .21 <= radius <= .45:
             raise ValueError("Need a conservative measured radius in metres")
@@ -122,7 +123,7 @@ class Room:
         inside = hits[((hits >= 0) & (hits < SIZE)).all(axis=1)]
         self.grid[inside[:, 1], inside[:, 0]] += 5
         np.clip(self.grid, -5, 12, out=self.grid)
-        cv2.circle(self.visited, origin, 5, 1, -1)
+        cv2.circle(self.visited, origin, self.half_width, 1, -1)
 
     def plan(self):
         """Find reachable unvisited floor, favoring progress along current heading."""
