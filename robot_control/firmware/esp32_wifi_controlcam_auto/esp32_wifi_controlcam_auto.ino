@@ -89,10 +89,11 @@ void sendImmediateStop() {
 }
 
 void sendToMega(int left, int right) {
+  // Reverse translation while preserving yaw: (L, R) -> (-R, -L).
   Serial2.print("M:");
-  Serial2.print(left);
+  Serial2.print(-right);
   Serial2.print(",");
-  Serial2.println(right);
+  Serial2.println(-left);
 }
 
 void updateMotors() {
