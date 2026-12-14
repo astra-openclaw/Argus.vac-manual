@@ -19,6 +19,7 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
     last_seq = 0
     last_fresh = start
     gaps = 0
+    gap = None
     armed = False
     previous = None
     baseline = None
@@ -37,11 +38,17 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
             while clock()-start < seconds:
                 if cancelled():
                     raise Lost("Interrupted")
+                read_at = clock()
                 sweep = reader.latest
                 now = clock()
                 if now-start >= seconds:
                     break
                 if now-last_fresh > .30:
+                    gap = dict(event="scan_deadline", elapsed_s=round(now-start, 4),
+                               gap_s=round(now-last_fresh, 4), read_s=round(now-read_at, 4),
+                               previous_sequence=last_seq,
+                               current_sequence=sweep.sequence if sweep else None,
+                               age_s=round(now-sweep.started, 4) if sweep else None)
                     raise Lost("No fresh sweep")
                 if sweep is None or sweep.sequence == last_seq:
                     sleep(.025)
@@ -133,6 +140,8 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
         if client:
             client.stop()
             client.close()
+    if gap is not None:
+        emit(json.dumps(gap))
     emit(("STOP " if result else "END ") + reason)
     if room.frames:
         room.save(folder)
