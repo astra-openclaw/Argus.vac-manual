@@ -151,6 +151,9 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
                     if max(abs(left), abs(right)) > 12:
                         raise Lost("Command exceeds indoor cap")
                     if cancelled() or clock()-start >= seconds or clock()-sweep.started > .32:
+                        if clock()-start >= seconds:
+                            reason = "Time limit"
+                            break
                         raise Lost("Command expired")
                     send_wheels(client, sample, left, right, clock)
                     if min(left, right) <= 0:
