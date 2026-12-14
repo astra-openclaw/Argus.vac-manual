@@ -43,6 +43,18 @@ class Reader:
 
 
 class IndoorTests(unittest.TestCase):
+    def test_partial_map_routes_only_through_known_buffered_floor(self):
+        from argus_avoidance.indoor import CENTER
+        room = Room(.23)
+        room.grid[CENTER-10:CENTER+11, CENTER-12:CENTER+30] = -1
+        room.visited[CENTER-5:CENTER+6, CENTER-5:CENTER+6] = 1
+        room.plan()
+        self.assertIsNotNone(room.goal)
+        self.assertGreater(room.goal[0], 0)
+        room.grid[:, CENTER+9] = 0
+        room.plan()
+        self.assertIsNone(room.goal)
+
     def test_closed_loop_room_maps_turns_and_respects_cap(self):
         room, world = Room(.23), room_world()
         x = y = yaw = 0.

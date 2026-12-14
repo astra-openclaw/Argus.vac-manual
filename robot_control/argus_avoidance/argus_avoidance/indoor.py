@@ -129,6 +129,10 @@ class Room:
         free = (self.grid < 0).astype(np.uint8)
         distance = cv2.distanceTransform(free, cv2.DIST_L2, 5)*CELL
         clear = distance > self.radius + .09
+        # Unknown space still blocks the entire inflated route. Reserve the
+        # additional turning distance for actual obstacle returns.
+        obstacle_distance = cv2.distanceTransform(
+            (self.grid <= 0).astype(np.uint8), cv2.DIST_L2, 5)*CELL
         start = tuple(cells(self.pose[:2]))
         if not clear[start[1], start[0]]:
             raise Lost("Insufficient mapped starting clearance")
@@ -144,7 +148,7 @@ class Room:
             if d > best + 4:
                 break
             # Leave room to turn before reaching the independent front guard.
-            if not self.visited[y, x] and distance[y, x] > self.radius + .40:
+            if not self.visited[y, x] and obstacle_distance[y, x] > self.radius + .40:
                 diff = xy(here)-self.pose[:2]
                 align = diff @ heading / max(.001, np.linalg.norm(diff))
                 cost = d + 11*(1-align) - min(4, distance[y, x]*6)
