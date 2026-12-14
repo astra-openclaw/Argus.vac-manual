@@ -18,6 +18,7 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
     start = clock()
     last_seq = 0
     last_fresh = start
+    gaps = 0
     armed = False
     previous = None
     baseline = None
@@ -48,7 +49,25 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
                         and sweep.started <= sweep.finished <= now):
                     raise Lost("Delayed or invalid sweep")
                 last_seq, last_fresh = sweep.sequence, now
-                room.observe(sweep.scan(*pose))
+                scan = sweep.scan(*pose)
+                missing = [i for i, r in enumerate(scan.ranges) if math.isnan(r)]
+                if len(scan.ranges) == 72 and len(missing) == 1 and all(
+                        math.isnan(r) or .05 <= r <= 12 for r in scan.ranges):
+                    # Never map partial data or reuse the previous wheel command.
+                    if armed:
+                        client.drive(0, 0)
+                    gaps += 1
+                    record = json.dumps(dict(t=round(now-start, 3), sweep=last_seq,
+                                             pose=room.pose.round(4).tolist(),
+                                             state="Waiting for full scan", missing=missing,
+                                             wheels=[0, 0], preview=client is None))
+                    print(record, file=log, flush=True)
+                    emit(record)
+                    if gaps > 2:
+                        raise Lost("Repeated incomplete scans")
+                    continue
+                gaps = 0
+                room.observe(scan)
                 try:
                     left, right, state = room.command()
                 except Lost as error:
