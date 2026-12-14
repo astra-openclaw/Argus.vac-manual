@@ -149,7 +149,12 @@ def load_roam_args(path, lidar_bridge=False):
         if any(type(profile.get(k)) not in (float, int) or not math.isfinite(profile[k])
                for k in fields):
             return None
-        limit = 90 if profile.get("indoor_trial_verified") is True else 8
+        limit = 8
+        if profile.get("indoor_pivot_verified") is True:
+            # Allow a measured slow turn plus a short forward segment.
+            limit = 20
+        if profile.get("indoor_trial_verified") is True:
+            limit = 90
         if (not .21 <= profile["radius"] <= .45 or not 0 < profile["seconds"] <= limit
                 or math.hypot(profile["sensor_x"], profile["sensor_y"]) > profile["radius"]):
             return None
