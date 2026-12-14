@@ -130,7 +130,7 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
                 if client and state == "Aligning":
                     if turning_at is None:
                         turning_at = now
-                    if now-turning_at > 15:
+                    if now-turning_at > 30:
                         raise Lost("Alignment timeout")
                 else:
                     turning_at = None
