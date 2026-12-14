@@ -15,6 +15,20 @@ class LidarMap {
   uint32_t receivedAt = 0;
   bool hasScan = false;
 
+  bool updateHex(const char* text, uint32_t now) {
+    if (strlen(text) != 2 * BinCount) return false;
+    uint8_t values[BinCount] = {};
+    for (size_t i = 0; i < 2 * BinCount; ++i) {
+      const char c = text[i];
+      int digit;
+      if (c >= '0' && c <= '9') digit = c - '0';
+      else if (c >= 'a' && c <= 'f') digit = c - 'a' + 10;
+      else return false;
+      values[i / 2] = values[i / 2] * 16 + digit;
+    }
+    return updateBins(values, BinCount, now);
+  }
+
   bool updateBins(const uint8_t* values, size_t count, uint32_t now) {
     if (!values || count != BinCount) return false;
     for (size_t i = 0; i < BinCount; ++i) {

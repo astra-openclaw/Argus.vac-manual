@@ -42,6 +42,7 @@ class SerialAutoClient(ESP32AutoClient):
         values = values or {}
         arguments = {
             "/state": ("state", ()),
+            "/map": ("map", ("bins",)),
             "/guard/arm": ("garm", ("epoch",)),
             "/guard/update": ("gupdate", ("session", "seq", "code")),
             "/follow/claim": ("claim", ("epoch", "token")),
@@ -85,6 +86,8 @@ class SerialAutoClient(ESP32AutoClient):
                         raise ControlError("Control session ended or the phone took over", 409)
                     if status not in (200, 204):
                         raise ControlError(f"ESP32 rejected serial control ({status})", status if status == 400 else 503)
+                    if endpoint == "/map":
+                        self.map_accepted = True
                     return reply
         except (OSError, ValueError) as error:
             raise ControlError("Serial control connection failed") from error

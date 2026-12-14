@@ -16,9 +16,17 @@ from .follow import ControlError
 from .line_preview import SnapshotReader
 from .serial_control import SerialAutoClient
 from .manual_guard import GuardPublisher
-from .lidar_hub import LidarHub, ESP_PORT
+from .lidar_hub import LidarHub, ESP_PORT, map_frame
 from .roam import (CLOSE_WALL_MAX_PERCENT, CLOSE_WALL_MAX_SECONDS, fast_window,
                    WALL_FOLLOW_MAX_PERCENT, WALL_FOLLOW_SLOW_PERCENT)
+
+
+def poll_state(controller, hub, gpio_map):
+    sweep = hub.latest if hub and gpio_map else None
+    if sweep and 0 <= time.monotonic() - sweep.started < .30:
+        bins = map_frame(sweep, hub.front_deg)[8:]
+        return controller.request("/map", {"bins": bins.hex()})
+    return controller.request("/state")
 
 
 class BridgeHandler(BaseHTTPRequestHandler):
@@ -211,6 +219,8 @@ def main(argv=None):
                            front_deg=float(profile.get("front_deg", 90))).start()
             hub.open_map_port()
             relay_status = "disabled" if hub.esp_port is None else "optional"
+            if profile.get("gpio_map") is True:
+                relay_status = "GPIO"
             print(f"C1 scanner ready; ESP32 map relay {relay_status}", flush=True)
         except (OSError, ValueError) as error:
             if hub is not None:
@@ -249,12 +259,17 @@ def main(argv=None):
         thread.start()
         state = initial
         next_health = 0.0
+        map_confirmed = False
         while not ended.wait(0.1 if guard or hub else 0.5):
             # A USB reconnect invalidates the old descriptor even if this
             # process is still running. Probe without renewing any drive lease.
             with server.usb_lock:
                 if time.monotonic() >= next_health:
-                    state = controller.request("/state")
+                    gpio_map = profile.get("gpio_map") is True
+                    state = poll_state(controller, hub, gpio_map)
+                    if gpio_map and not map_confirmed and getattr(controller, "map_accepted", False):
+                        print("ESP32 accepted GPIO LiDAR display frame", flush=True)
+                        map_confirmed = True
                     follower = claim_phone_start(controller, state, follower, roam_args=roam_args)
                     next_health = time.monotonic() + 0.5
                 if guard:
