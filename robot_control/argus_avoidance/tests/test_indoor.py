@@ -226,7 +226,11 @@ class IndoorTests(unittest.TestCase):
                        sensor_x=.08, sensor_y=0)
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)/"profile.json"
+            path.write_text(json.dumps(profile | {"seconds":20, "indoor_pivot_verified":True}))
+            self.assertIn("20", load_roam_args(path, True))
             for change in ({"geometry_verified":False}, {"seconds":9}, {"continuous":True},
+                           {"seconds":21, "indoor_pivot_verified":True},
+                           {"seconds":20, "indoor_pivot_verified":"false"},
                            {"radius":.15}, {"seconds":91,"indoor_trial_verified":True}):
                 path.write_text(json.dumps(profile | change))
                 self.assertIsNone(load_roam_args(path, True))
