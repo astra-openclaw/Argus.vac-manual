@@ -202,20 +202,20 @@ class IndoorTests(unittest.TestCase):
             client.drive.assert_not_called()
 
     def test_missing_sector_stops_then_recovers_or_disarms(self):
-        for count in (1, 2, 3):
+        for count in (1, 3, 16):
             reader, client = Reader(), Mock()
             reader.gaps = set(range(5, 5+count))
             commands = {}
             client.drive.side_effect = lambda *pair: commands.update({reader.sequence: pair})
-            result, reason = self.trial(reader, client)
+            result, reason = self.trial(reader, client, seconds=3 if count == 16 else 2)
             self.assertTrue(any(commands[4]))
-            for seq in reader.gaps:
+            for seq in reader.gaps & commands.keys():
                 self.assertEqual(commands[seq], (0, 0))
-            if count == 3:
-                self.assertEqual((result, reason), (1, "Repeated incomplete scans"))
-                self.assertEqual(max(commands), 7)
+            if count == 16:
+                self.assertEqual((result, reason), (1, "Incomplete scans persisted while stopped"))
+                self.assertLessEqual(max(commands), 20)
             else:
-                self.assertEqual(result, 0)
+                self.assertEqual((result, reason), (0, "Time limit"))
                 self.assertTrue(any(commands[5+count]))
             client.stop.assert_called_once()
 

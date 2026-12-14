@@ -40,6 +40,7 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
     last_seq = 0
     last_fresh = start
     gaps = 0
+    gap_started = None
     gap = None
     armed = False
     previous = None
@@ -91,16 +92,23 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
                     if armed:
                         send_wheels(client, sample, 0, 0, clock)
                     gaps += 1
+                    if gap_started is None:
+                        gap_started = now
                     record = json.dumps(dict(t=round(now-start, 3), sweep=last_seq,
                                              pose=room.pose.round(4).tolist(),
                                              state="Waiting for full scan", missing=missing,
                                              wheels=[0, 0], preview=client is None))
                     print(record, file=log, flush=True)
                     emit(record)
-                    if gaps > 2:
-                        raise Lost("Repeated incomplete scans")
+                    if gaps > 15 or now-gap_started > 1.5:
+                        raise Lost("Incomplete scans persisted while stopped")
                     continue
+                if gaps and room.last is not None and scan.received_at-room.last > .35:
+                    # Wheels were held at zero. Start a fresh registration
+                    # keyframe after the pause rather than crossing stale scans.
+                    room.last = room.reference = room.anchor = None
                 gaps = 0
+                gap_started = None
                 room.observe(scan)
                 if forward_origin is not None:
                     x, y, yaw = forward_origin
