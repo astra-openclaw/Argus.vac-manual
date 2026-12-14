@@ -2,6 +2,7 @@
 
 from contextlib import redirect_stderr
 import io
+import json
 import math
 from pathlib import Path
 import sys
@@ -61,6 +62,44 @@ class Client:
 
 
 class RoamTests(unittest.TestCase):
+    def test_no_peak_cruise_with_lost_wall_heading(self):
+        lost = Decision("FORWARD", "Forward corridor clear", front_clearance=1.3,
+                        left_clearance=0.4, right_clearance=0.4)
+        self.assertEqual(wheels(lost, 35, 18, fast_wall_trial=True), (15, 15))
+
+    def test_blocking_scan_read_cannot_arm_after_deadline(self):
+        clock, client = Clock(), Client()
+
+        class DelayedReader(Reader):
+            @property
+            def latest(self):
+                self.clock.sleep(0.2)
+                return super().latest
+
+        result = run(DelayedReader(clock), AvoidanceController(), client, 0.1,
+                     clock=clock, sleep=clock.sleep, emit=lambda _: None)
+        self.assertEqual(result, 1)
+        self.assertEqual(client.arms, [])
+        self.assertEqual(client.commands, [])
+        self.assertTrue(client.stopped and client.closed)
+
+    def test_rear_right_return_explains_side_pivot_despite_clear_front(self):
+        controller = AvoidanceController(navigation_config(0.15, 0.25), follow_wall="right")
+        ranges = [2.0] * 72
+        ranges[29:31] = [0.314, 0.32475]
+        for tick in range(4):
+            now = tick / 10
+            controller.observe(Sweep(tick + 1, now, now, tuple(ranges), 500).scan(7.5, 0.08))
+            if tick == 0:
+                controller.arm(now)
+            decision = controller.step(now)
+        self.assertEqual(decision.state, "TURN")
+        self.assertGreater(decision.angular, 0)
+        self.assertGreater(decision.front_clearance, 0.9)
+        self.assertEqual(decision.right_clearance, 0)
+        self.assertAlmostEqual(decision.nearest_x_m, -0.161, places=3)
+        self.assertAlmostEqual(decision.nearest_y_m, -0.202, places=3)
+
     def execute(self, scene=None, freeze=None, client=None, duration=3):
         clock = Clock()
         reader = Reader(clock, scene, freeze)
@@ -108,6 +147,7 @@ class RoamTests(unittest.TestCase):
         self.assertEqual(result, 0)
         self.assertGreater(clock(), 0.85)
         self.assertEqual(output[-1], "END Front obstacle at 0.28 m clearance")
+        self.assertEqual(json.loads(output[-2])["terminal_reason"], output[-1][4:])
         self.assertTrue(client.stopped)
 
     def test_unknown_return_cannot_be_treated_as_clear(self):

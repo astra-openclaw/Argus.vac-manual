@@ -1,5 +1,24 @@
 # Lidar roaming — implementation and commissioning record
 
+## 14 December 2026 review
+
+The Pi ran a bounded right-wall trial profile with a 30-second timeout.
+It ends on a confirmed wall end or three front-obstacle scans at or below
+0.30 m of modeled clearance. The peak of 35% is available for at most
+ten seconds with front stopping enabled. Slow speed is capped at 18%
+and pivot commands are 12%. The 0.1854 m tracked-wall bound remains an
+assumption. The profile has no room coverage route.
+
+The local workbench now requires a fitted wall heading for peak speed.
+Replay reports include elapsed time and the nearest point relative to the
+axle in metres, with positive x forward and positive y left. A zero side
+clearance means the return projects inside the inflated side corridor.
+It does not measure a wheel touching an object. The simulator accepts
+`--stop-ahead` to match the phone trial. These edits have not been deployed.
+
+The [November box trials](https://github.com/minesoil/Argus.vac-manual/blob/008314700ceffd8e293f86914eb7509237ac2245/robot_control/progress/2026-11-22-wall-follow-demo.md)
+and earlier measurements below describe different profiles.
+
 Goal requested 14 November 2026: drive around a closed room, curve around an
 obstacle when the scan leaves room, otherwise stop, pivot and continue. On 15
 November Justin plans an outdoor showcase in Hsinchu. He cannot guarantee an
@@ -10,7 +29,7 @@ not a lidar boundary.
 
 `C1 USB (460800) → one Pi scanner owner → complete revolutions → local /lidar/sweep → body-relative clearance → STOP / FORWARD / SLOW / TURN → Pi HTTP bridge → GPIO UART → ESP32 leased session → Mega → wheels`
 
-The same Pi scanner owner sends a display copy over the separate Pi-to-ESP32 USB
+The same Pi scanner owner can send a display copy over the separate Pi-to-ESP32 USB
 serial link. The ESP32 serves that copy to the phone's LiDAR canvas. This map
 path is independent of the GPIO UART drive link and does not command motion.
 
@@ -18,9 +37,10 @@ This reuses the reviewed state machine and drive arbitration. ROS mapping,
 localization and navigation are not prerequisites for this reactive demo.
 It is not room coverage planning; loops and unvisited patches are possible.
 
-Each revolution is reduced to 72 five-degree diagnostic bins, then adjacent
-pairs are grouped into 36 ten-degree control bins using the nearest measured
-return. A pair without a return stays unknown. All control bins must have a
+Each revolution is reduced to 72 five-degree bins. Wall following uses all 72
+when every bin has a return. Otherwise, as in ordinary roaming, adjacent pairs
+are grouped into 36 ten-degree control bins using the nearest measured return.
+A pair without a return stays unknown. All control bins must have a
 valid observation; receipt age uses the start of the revolution, with a 600 ms
 limit. Acquisition corruption invalidates that revolution; large UART backlogs
 and disconnects stop the run. The conservative policy may refuse to run in open

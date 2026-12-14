@@ -96,6 +96,9 @@ class Decision:
     wall_heading_rad: float | None = None
     front_obstacle_clearance: float | None = None
     close_wall_tracking: bool = False
+    # Body-frame point nearest the axle. Positive x is forward, positive y left.
+    nearest_x_m: float | None = None
+    nearest_y_m: float | None = None
 
 
 @dataclass(frozen=True)
@@ -294,11 +297,14 @@ class AvoidanceController:
                   close_wall_tracking=False):
         obs = self._observation
         wall = self._wall
+        nearest = min(obs.points, key=lambda p: p[0]**2 + p[1]**2,
+                      default=(None, None)) if obs else (None, None)
         return Decision(self.state, self.reason, linear, angular,
                         obs.front if obs else None, obs.left if obs else None,
                         obs.right if obs else None,
                         wall.distance - self.config.robot_radius_m if wall else None,
-                        wall.heading if wall else None, front_obstacle_clearance, close_wall_tracking)
+                        wall.heading if wall else None, front_obstacle_clearance, close_wall_tracking,
+                        *nearest)
 
     def _fit_side_wall(self, points):
         """Acquire a wall fore and aft, then keep tracking it up to its end."""

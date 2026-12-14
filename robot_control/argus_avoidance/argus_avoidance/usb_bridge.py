@@ -17,7 +17,7 @@ from .line_preview import SnapshotReader
 from .serial_control import SerialAutoClient
 from .manual_guard import GuardPublisher
 from .lidar_hub import LidarHub, ESP_PORT
-from .roam import (CLOSE_WALL_MAX_PERCENT, CLOSE_WALL_MAX_SECONDS, FAST_WALL_MAX_SECONDS,
+from .roam import (CLOSE_WALL_MAX_PERCENT, CLOSE_WALL_MAX_SECONDS, fast_window,
                    WALL_FOLLOW_MAX_PERCENT, WALL_FOLLOW_SLOW_PERCENT)
 
 
@@ -100,6 +100,28 @@ def claim_phone_start(controller, state, follower, launch=subprocess.Popen, roam
     return launch(command + ["--expected-epoch", str(epoch)])
 
 
+def _validate_phone_trial(profile, follow_wall, close_radius, stop_ahead):
+    """Reject a phone profile before it can launch a driving process."""
+    seconds = profile.get("seconds", 20)
+    trial_limit = CLOSE_WALL_MAX_SECONDS if close_radius is not None else 20
+    if (profile.get("continuous") is True or isinstance(seconds, bool)
+            or not isinstance(seconds, (int, float)) or not 0 < seconds <= trial_limit):
+        raise ValueError(f"Phone trial requires a duration from 1 to {trial_limit} seconds")
+
+    cruise, slow, turn = (profile.get(key, 12) for key in ("cruise", "slow", "turn"))
+    cruise_limit = WALL_FOLLOW_MAX_PERCENT if follow_wall else 12
+    if (any(type(value) is not int for value in (cruise, slow, turn))
+            or not 1 <= slow <= cruise <= cruise_limit or not 1 <= turn <= 12):
+        raise ValueError(f"Phone trial requires cruise at or below {cruise_limit}% and turn at or below 12%")
+    slow_limit = CLOSE_WALL_MAX_PERCENT if close_radius is not None else WALL_FOLLOW_SLOW_PERCENT
+    if follow_wall and slow > slow_limit:
+        raise ValueError(f"Phone wall trial slow speed must be at or below {slow_limit}%")
+    fast_limit = fast_window(stop_ahead)
+    if (follow_wall and close_radius is None and cruise > WALL_FOLLOW_SLOW_PERCENT
+            and seconds > fast_limit):
+        raise ValueError(f"Phone wall trial above 15% requires a duration of at most {fast_limit} seconds")
+
+
 def load_roam_args(path, lidar_bridge=False):
     """Load commissioned roam or an explicitly capped, low-power phone trial."""
     if path is None:
@@ -118,23 +140,10 @@ def load_roam_args(path, lidar_bridge=False):
     if any(key not in profile for key in required):
         raise ValueError("Roam profile requires lidar, front_deg, sensor_x, sensor_y, radius")
     if trial:
-        seconds = profile.get("seconds", 20)
-        trial_limit = CLOSE_WALL_MAX_SECONDS if close_radius is not None else 20
-        if (profile.get("continuous") is True or isinstance(seconds, bool)
-                or not isinstance(seconds, (int, float)) or not 0 < seconds <= trial_limit):
-            raise ValueError(f"Phone trial requires a duration from 1 to {trial_limit} seconds")
-        cruise, slow, turn = (profile.get(key, 12) for key in ("cruise", "slow", "turn"))
-        cruise_limit = WALL_FOLLOW_MAX_PERCENT if follow_wall else 12
-        if (any(type(value) is not int for value in (cruise, slow, turn))
-                or not 1 <= slow <= cruise <= cruise_limit or not 1 <= turn <= 12):
-            raise ValueError(f"Phone trial requires cruise at or below {cruise_limit}% and turn at or below 12%")
-        slow_limit = CLOSE_WALL_MAX_PERCENT if close_radius is not None else WALL_FOLLOW_SLOW_PERCENT
-        if follow_wall and slow > slow_limit:
-            raise ValueError(f"Phone wall trial slow speed must be at or below {slow_limit}%")
-        fast_limit = 10 if stop_ahead else FAST_WALL_MAX_SECONDS
-        if (follow_wall and close_radius is None and cruise > WALL_FOLLOW_SLOW_PERCENT
-                and seconds > fast_limit):
-            raise ValueError(f"Phone wall trial above 15% requires a duration of at most {fast_limit} seconds")
+        _validate_phone_trial(profile, follow_wall, close_radius, stop_ahead)
+        # Pass the validated defaults explicitly. The CLI defaults to 18/12/15.
+        for key in ("cruise", "slow", "turn"):
+            profile.setdefault(key, 12)
     result = ["--commissioned" if commissioned else "--trial"]
     for key in required + ("cruise", "slow", "turn"):
         if key in profile:

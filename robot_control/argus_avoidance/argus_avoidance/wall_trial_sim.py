@@ -6,13 +6,13 @@ import json
 import math
 
 from .core import AvoidanceController
-from .roam import FAST_WALL_MAX_SECONDS, navigation_config, wheels
+from .roam import FrontStop, fast_window, navigation_config, wheels
 from .simulate import Segment, World
 
 
 def simulate(seconds, track, wheel_gain, seam, *, finish_at_wall_end=False, cruise=35,
              tire_width=0.0254, start_side_gap=0.15, close_wall_radius_m=None,
-             row_end=0.65, slow=12):
+             row_end=0.65, slow=12, stop_ahead=False):
     config = replace(navigation_config(0.15, 0.25), no_return_is_clear=True)
     box_y = -(config.robot_radius_m + start_side_gap)
     world = World((
@@ -36,13 +36,20 @@ def simulate(seconds, track, wheel_gain, seam, *, finish_at_wall_end=False, crui
     reached_end_at = None
     pauses = 0
     moved = False
+    front_stop = FrontStop()
+    fast_limit = fast_window(stop_ahead)
+    end_reason = "Duration limit reached"
     for tick in range(int(seconds / period)):
         now = tick * period
         controller.observe(world.scan(x, y, heading, now, sensor_x=0.08, samples=72))
         if tick == 0:
             controller.arm(now)
         decision = controller.step(now)
-        active_cruise = slow if close_wall_radius_m is not None and now >= FAST_WALL_MAX_SECONDS else cruise
+        if decision.state not in ("BLOCKED", "FAULT", "COMPLETE") and stop_ahead:
+            reason = front_stop.update(decision)
+            if reason:
+                decision = replace(decision, state="COMPLETE", reason=reason, linear=0, angular=0)
+        active_cruise = slow if close_wall_radius_m is not None and now >= fast_limit else cruise
         left, right = wheels(decision, active_cruise, slow, 12, fast_wall_trial=cruise > 15)
         peak_command = max(peak_command, abs(left), abs(right))
         gap = y - box_y - config.robot_radius_m
@@ -61,6 +68,7 @@ def simulate(seconds, track, wheel_gain, seam, *, finish_at_wall_end=False, crui
             minimum_gap = min(minimum_gap, gap)
             minimum_tire_gap = min(minimum_tire_gap, tire_gap)
         if decision.state in ("BLOCKED", "FAULT", "COMPLETE"):
+            end_reason = decision.reason
             break
         if moved and left == right == 0:
             pauses += 1
@@ -73,6 +81,7 @@ def simulate(seconds, track, wheel_gain, seam, *, finish_at_wall_end=False, crui
         y += forward * period * math.sin(heading + yaw_rate * period / 2)
         heading += yaw_rate * period
     return {
+        "end_reason": end_reason,
         "forward_travel_m": round(x, 3),
         "minimum_modeled_side_gap_m": round(minimum_gap, 3),
         "minimum_projected_axle_tire_edge_gap_m": round(minimum_tire_gap, 3),
@@ -102,6 +111,8 @@ def main():
     parser.add_argument("--row-end", type=float, default=0.65,
                         help="Distance from the start pose to the end of the row in metres")
     parser.add_argument("--finish-at-wall-end", action="store_true")
+    parser.add_argument("--stop-ahead", action="store_true",
+                        help="Use the phone trial's front-stop rule and ten-second approach window")
     parser.add_argument("--cruise", type=int, choices=range(12, 36), default=35,
                         metavar="12–35")
     parser.add_argument("--slow", type=int, choices=range(1, 19), default=12, metavar="1–18")
@@ -116,7 +127,8 @@ def main():
     report = simulate(args.seconds, args.track, args.wheel_gain, args.seam,
                       finish_at_wall_end=args.finish_at_wall_end, cruise=args.cruise,
                       tire_width=args.tire_width, start_side_gap=args.start_side_gap,
-                      close_wall_radius_m=args.close_wall_radius, row_end=args.row_end, slow=args.slow)
+                      close_wall_radius_m=args.close_wall_radius, row_end=args.row_end,
+                      slow=args.slow, stop_ahead=args.stop_ahead)
     if not args.trace:
         del report["trace"]
     print(json.dumps(report, indent=2))

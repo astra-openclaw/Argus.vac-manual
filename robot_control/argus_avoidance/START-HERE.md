@@ -77,5 +77,5 @@ maintenance. Closing SSH is not an operator stop.
 
 Pi runs Ubuntu22.04 with ROS2 Humble. Camera/manual drive is ordinary Python
 and UART, outside ROS. Run optional colcon builds as orangepi, not root.
-C1 is unavailable. Synthetic ROS tests do not prove real scans, transforms
-or motor integration; read the handbook before changing launch output.
+The Pi bridge supplied real C1 scans on 14 December 2026. Its Python roaming
+process reads those scans directly. ROS preview remains a separate test.

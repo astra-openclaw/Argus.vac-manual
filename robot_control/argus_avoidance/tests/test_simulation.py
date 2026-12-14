@@ -54,6 +54,16 @@ class GeometryTests(unittest.TestCase):
 
 
 class ControllerSimulationTests(unittest.TestCase):
+    def test_phone_simulation_uses_ten_second_window_only_with_front_stop(self):
+        from argus_avoidance.wall_trial_sim import simulate
+
+        for stop in (False, True):
+            result = simulate(4, track=0.3254, wheel_gain=0.001, seam=0.08,
+                              finish_at_wall_end=True, slow=18, close_wall_radius_m=0.1854,
+                              start_side_gap=0.22, row_end=1.12, stop_ahead=stop)
+            self.assertEqual(result["end_reason"], "Duration limit reached")
+            self.assertEqual(max(result["trace"][-1]["wheels"]), 35 if stop else 18)
+
     def test_close_wall_continues_past_distant_returns_and_twenty_seconds(self):
         from argus_avoidance.wall_trial_sim import simulate
 

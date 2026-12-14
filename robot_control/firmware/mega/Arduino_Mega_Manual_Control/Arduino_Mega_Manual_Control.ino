@@ -57,6 +57,7 @@ struct CommandParser {
   char buffer[24];
   byte length = 0;
   bool collecting = false;
+  bool discarding = false;
 };
 
 CommandParser usbParser;
@@ -157,42 +158,56 @@ void handleSingleCommand(char c) {
   }
 }
 
+// Bound the value before it can overflow the Mega's 16-bit int.
+bool readPercent(const char *&cursor, int &result) {
+  bool negative = *cursor == '-';
+  if (negative || *cursor == '+') ++cursor;
+  if (*cursor < '0' || *cursor > '9') return false;
+  int value = 0;
+  while (*cursor >= '0' && *cursor <= '9') {
+    value = value * 10 + (*cursor++ - '0');
+    if (value > 100) return false;
+  }
+  result = negative ? -value : value;
+  return true;
+}
+
 void handleInput(CommandParser &p, char c) {
+  const bool delimiter = c == '\n' || c == '\r' || c == ';';
+  if (p.discarding) {
+    if (c == 'S' || c == 'X') stopNow();
+    if (delimiter) p.discarding = false;
+    return;
+  }
   if (p.collecting) {
 
-    if (c == '\n' || c == '\r' || c == ';') {
+    if (delimiter) {
 
       p.buffer[p.length] = '\0';
 
       int leftValue;
       int rightValue;
 
-      // ESP32 sends M:left,right
-      if (sscanf(
-            p.buffer,
-            ":%d,%d",
-            &leftValue,
-            &rightValue
-          ) == 2) {
-
-        if (leftValue >= -100 &&
-            leftValue <= 100 &&
-            rightValue >= -100 &&
-            rightValue <= 100) {
-
-          drive(leftValue, rightValue);
-        }
+      const char *cursor = p.buffer;
+      if (*cursor++ == ':' && readPercent(cursor, leftValue) &&
+          *cursor++ == ',' && readPercent(cursor, rightValue) &&
+          cursor == p.buffer + p.length) {
+        drive(leftValue, rightValue);
+      } else {
+        stopNow();
       }
 
       p.length = 0;
       p.collecting = false;
 
-    } else if (p.length < sizeof(p.buffer) - 1) {
+    } else if (c != 'S' && c != 'X' && p.length < sizeof(p.buffer) - 1) {
       p.buffer[p.length++] = c;
 
     } else {
+      // A broken frame's tail must never become standalone drive commands.
       p.length = 0;
       p.collecting = false;
+      p.discarding = true;
       stopNow();
     }
 
