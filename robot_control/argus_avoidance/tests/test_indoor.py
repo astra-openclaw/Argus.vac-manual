@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from argus_avoidance.c1 import Sweep
 from argus_avoidance.indoor import Room, Lost, register
 from argus_avoidance.indoor_run import run
+from argus_avoidance.coverage_room import CoverageRoom
 from argus_avoidance.simulate import Segment, World
 from argus_avoidance.usb_bridge import load_roam_args, claim_phone_start
 
@@ -43,6 +44,50 @@ class Reader:
 
 
 class IndoorTests(unittest.TestCase):
+    def test_perimeter_then_lanes_then_remaining_reachable_floor(self):
+        from argus_avoidance.indoor import CENTER, xy
+        import cv2
+        room = CoverageRoom(.23)
+        room.grid[CENTER-30:CENTER+31, CENTER-30:CENTER+31] = -1
+        room.grid[:, CENTER+30] = 3
+        room.grid[CENTER-4:CENTER+4, CENTER+6] = 3
+        phases = []
+        start = (CENTER-10, CENTER)
+        room.pose[:2] = xy(start)
+        cv2.circle(room.visited, start, room.half_width, 1, -1)
+        for _ in range(900):
+            room.plan()
+            if room.goal is None:
+                break
+            phases.append(room.phase)
+            _, connected, _ = room.masks()
+            for x, y in room.path:
+                self.assertTrue(connected[y, x])
+            end = room.path[min(11, len(room.path)-1)]
+            for p in room.path[:12]:
+                cv2.circle(room.visited, p, room.half_width, 1, -1)
+            room.pose[:2] = xy(end)
+        self.assertEqual(phases[0], "Perimeter")
+        self.assertIn("Lanes", phases)
+        self.assertEqual(room.remaining, 0)
+        self.assertTrue(((room.grid < 0) & (room.visited == 0)).any())
+        _, _, eligible = room.masks()
+        y, x = np.argwhere(eligible)[0]
+        if (x, y) == end:
+            y, x = np.argwhere(eligible)[-1]
+        room.visited[y, x] = 0
+        room.plan()
+        self.assertEqual(room.phase, "Missed patches")
+
+    def test_unreachable_floor_does_not_claim_coverage(self):
+        room = CoverageRoom(.23)
+        room.grid[140:161,140:161] = -1
+        room.grid[139,:] = 5
+        room.grid[161,:] = 5
+        room.plan()
+        self.assertEqual(room.phase, "No eligible floor")
+        self.assertIsNone(room.goal)
+
     def test_partial_map_routes_only_through_known_buffered_floor(self):
         from argus_avoidance.indoor import CENTER
         room = Room(.23)
@@ -88,10 +133,12 @@ class IndoorTests(unittest.TestCase):
     def trial(self, reader, client=None, epoch=7, cancelled=lambda: False, seconds=1):
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder)/"run"
-            result = run(reader, Room(.23), seconds, (7.5,.08,0), out, client, epoch,
+            result = run(reader, CoverageRoom(.23), seconds, (7.5,.08,0), out, client, epoch,
                          clock=lambda: reader.now, sleep=lambda _: None,
                          cancelled=cancelled, emit=lambda _: None)
             if out.exists() and (out/"end.txt").exists():
+                self.assertTrue((out/"coverage.png").exists())
+                self.assertGreater(json.loads((out/"coverage.json").read_text())["known_unvisited_m2"], 0)
                 self.assertTrue((out/"map.yaml").exists() and (out/"map.pgm").exists())
                 return result, (out/"end.txt").read_text().strip()
             return result, None

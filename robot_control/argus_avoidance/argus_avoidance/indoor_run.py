@@ -8,7 +8,8 @@ import time
 
 from .c1_bridge import BridgeC1Reader
 from .follow import ControlError
-from .indoor import Room, Lost
+from .indoor import Lost
+from .coverage_room import CoverageRoom
 from .roam import RoamClient
 
 
@@ -55,7 +56,7 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
                         raise
                     left, right, state = 0, 0, str(error)
                 if state == "No reachable new floor":
-                    reason = state
+                    reason = getattr(room, "phase", state)
                     break
                 if client and state == "Aligning":
                     if turning_at is None:
@@ -120,7 +121,7 @@ def main(argv=None):
     pose = args.front_deg, args.sensor_x, args.sensor_y
     if not all(map(math.isfinite, pose)) or math.hypot(*pose[1:]) > args.radius:
         parser.error("Invalid sensor pose")
-    room = Room(args.radius)
+    room = CoverageRoom(args.radius)
     stopped = [False]
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: stopped.__setitem__(0, True))
