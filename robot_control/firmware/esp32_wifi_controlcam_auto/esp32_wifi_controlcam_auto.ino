@@ -1,5 +1,8 @@
 
 #include <WiFi.h>
+#ifdef ARDUINO_ARCH_ESP32
+#include <esp_system.h>
+#endif
 #include <WebServer.h>
 #include <errno.h>
 #include <stdlib.h>
@@ -79,6 +82,8 @@ DriveControl control;
 ManualGuard manualGuard;
 PhoneStart phoneStart;
 LidarMap lidarMap;
+uint32_t bootId = 0;
+int resetReason = 0;
 bool phoneSessionActive = false;
 uint32_t phoneLastHeartbeat = 0;
 unsigned long lastMotorSend = 0;
@@ -303,10 +308,12 @@ void formatState(char* response, size_t capacity, bool includeSession = false,
            (unsigned long)(phoneStart.requestToken >> 32), (unsigned long)(phoneStart.requestToken & 0xffffffff));
   snprintf(response, capacity,
            "{\"mode\":\"%s\",\"epoch\":%lu,\"reason\":\"%s\","
+           "\"boot_id\":%lu,\"uptime_ms\":%lu,\"reset_reason\":%d,"
            "\"lease_ms\":%lu,\"max_auto_percent\":%d,\"left\":%d,\"right\":%d,"
            "\"request_id\":%lu,\"status\":%d,\"follow_pending\":%s,\"follow_token\":\"%s\","
            "\"follow_kind\":\"%s\",\"assist\":%s,\"guard\":\"%s\",\"guard_latched\":%s%s%s%s}",
            modeName(), (unsigned long)control.epoch, control.reason,
+           (unsigned long)bootId, (unsigned long)millis(), resetReason,
            (unsigned long)DriveControl::TimeoutMs, DriveControl::AutoLimit,
            control.left, control.right, (unsigned long)requestId, status,
            phoneStart.pending ? "true" : "false", phoneStart.pending ? followToken : "",
@@ -674,6 +681,10 @@ void setup() {
 
   server.begin();
 
+  bootId = esp_random();
+#ifdef ARDUINO_ARCH_ESP32
+  resetReason = static_cast<int>(esp_reset_reason());
+#endif
   control.reset(esp_random());
   lastMotorSend = millis();
 
