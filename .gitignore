@@ -13,3 +13,8 @@ node_modules/
 *.elf
 **/firmware/esp32_wifi_controlcam_auto/config.h
 *.map
+.build/
+**/config.h
+!**/tests/stubs/config.h
+/.codex/
+/AGENTS.md

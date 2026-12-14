@@ -1,4 +1,15 @@
-# Argus progress — recorded 10 November 2026
+# Argus progress
+
+## 14 December 2026
+
+The dashboard, archive and firmware have been restored alongside the newer
+navigation files. The Pi bridge provided live C1 scans with both drive outputs
+zero. The [navigation record](LIDAR-ROAMING.md) describes the controller changes
+and why a side return can block forward travel. The local Mega sketch rejects
+malformed velocity frames. Both board builds and all 157 controller tests
+passed. The firmware on the physical boards was left unchanged.
+
+## 10 November 2026
 
 The camera-assisted manual prototype is installed on the Pi and ESP32.
 Latest robot evidence is from November9; today's work is documentation while

@@ -19,6 +19,26 @@ CLOSE_WALL_MAX_SECONDS = 30
 FAST_WALL_MAX_SECONDS = 3
 
 
+def fast_window(stop_ahead):
+    return 10 if stop_ahead else FAST_WALL_MAX_SECONDS
+
+
+class FrontStop:
+    """Count consecutive fresh observations, once per distinct scan."""
+
+    def __init__(self):
+        self.count = 0
+
+    def update(self, decision):
+        front = decision.front_obstacle_clearance
+        if front is None:
+            front = decision.front_clearance
+        self.count = self.count + 1 if front is not None and front <= 0.30 else 0
+        if self.count >= 3:
+            return f"Front obstacle at {front:.2f} m clearance"
+        return None
+
+
 class RoamClient(ESP32AutoClient):
     def drive(self, left, right):
         if not self.session:
@@ -30,48 +50,58 @@ class RoamClient(ESP32AutoClient):
                                      "l": left, "r": right})
 
 
+def _fast_cruise_is_clear(decision):
+    """Allow the peak only on an aligned approach with space on all sides."""
+    clearances = (decision.front_clearance, decision.left_clearance,
+                  decision.right_clearance)
+    # Losing the fit at a seam must not promote a slow pass to peak speed.
+    aligned = decision.wall_heading_rad is not None and abs(decision.wall_heading_rad) <= 0.12
+    return (all(value is not None for value in clearances)
+            and clearances[0] >= 0.80 and min(clearances[1:]) >= 0.10
+            and aligned and abs(decision.angular) <= 0.20)
+
+
+def _wall_speed_cap(decision):
+    """Keep the tightest part of a wall pass slow, even during fast trials."""
+    gap = decision.wall_gap_estimate_m
+    if gap is None or gap > 0.13:
+        return None
+    if not decision.close_wall_tracking:
+        return 12
+    # The close-wall exception rises from 13% to 18% as the gap grows.
+    fraction = max(0.0, min(1.0, (gap - 0.061) / 0.026))
+    return 13 + round(fraction * (CLOSE_WALL_MAX_PERCENT - 13))
+
+
 def wheels(decision, cruise=18, slow=12, turn=15, *, fast_wall_trial=False):
+    """Mix one safe navigation decision into signed wheel percentages."""
     if not math.isfinite(decision.angular):
         return 0, 0
     if decision.state == "TURN":
-        # Positive core angular velocity means CCW/left.
-        if decision.angular > 0:
-            return -turn, turn
-        if decision.angular < 0:
-            return turn, -turn
+        # Positive angular velocity means CCW/left.
+        return ((-turn, turn) if decision.angular > 0 else
+                (turn, -turn) if decision.angular < 0 else (0, 0))
+    if decision.state not in ("FORWARD", "SLOW"):
         return 0, 0
-    if decision.state in ("FORWARD", "SLOW"):
-        if not decision.close_wall_tracking:
-            slow = min(slow, WALL_FOLLOW_SLOW_PERCENT) if fast_wall_trial else slow
-        power = cruise if decision.state == "FORWARD" else slow
-        if fast_wall_trial:
-            clearances = (decision.front_clearance, decision.left_clearance,
-                          decision.right_clearance)
-            aligned = decision.wall_heading_rad is None or abs(decision.wall_heading_rad) <= 0.12
-            clear = (all(value is not None for value in clearances) and
-                     clearances[0] >= 0.80 and min(clearances[1:]) >= 0.10)
-            power = cruise if aligned and clear and abs(decision.angular) <= 0.20 else slow
-        if decision.wall_gap_estimate_m is not None and decision.wall_gap_estimate_m <= 0.13:
-            cap = 12
-            if decision.close_wall_tracking:
-                # Allow faster travel farther from the surface. Taper back
-                # before the tightest part of the pass.
-                cap = 13
-                extra = max(0.0, min(1.0, (decision.wall_gap_estimate_m - 0.061) / 0.026))
-                cap += round(extra * (CLOSE_WALL_MAX_PERCENT - cap))
-            power = min(power, cap)
-        # Keep the slow wall-follow steering authority at higher cruise.
-        # Scaling the wheel difference with cruise makes the same correction
-        # turn faster and can drive an otherwise clear approach into a stop.
-        steering_power = min(power, slow) if fast_wall_trial else power
-        differential = min(power - 1, max(1, round(
-            steering_power * min(0.5, abs(decision.angular) * 1.8))))
-        if decision.angular > 0:
-            return power - differential, power
-        if decision.angular < 0:
-            return power, power - differential
-        return power, power
-    return 0, 0
+
+    if fast_wall_trial and not decision.close_wall_tracking:
+        slow = min(slow, WALL_FOLLOW_SLOW_PERCENT)
+    power = cruise if decision.state == "FORWARD" else slow
+    if fast_wall_trial:
+        power = cruise if _fast_cruise_is_clear(decision) else slow
+    cap = _wall_speed_cap(decision)
+    if cap is not None:
+        power = min(power, cap)
+
+    # Do not scale steering with a fast cruise: that would sharpen the turn.
+    steering_power = min(power, slow) if fast_wall_trial else power
+    differential = min(power - 1, max(1, round(
+        steering_power * min(0.5, abs(decision.angular) * 1.8))))
+    if decision.angular > 0:
+        return power - differential, power
+    if decision.angular < 0:
+        return power, power - differential
+    return power, power
 
 
 def navigation_config(radius, wall_gap):
@@ -103,7 +133,7 @@ def run(reader, controller, client=None, seconds=30.0, expected_epoch=None,
     captured_epoch = expected_epoch
     next_report = 0.0
     last_report = None
-    front_close_scans = 0
+    front_stop = FrontStop()
     try:
         # Capture once BEFORE waiting for the sensor: Stop during startup must
         # invalidate this run instead of being silently acknowledged by arm().
@@ -118,10 +148,15 @@ def run(reader, controller, client=None, seconds=30.0, expected_epoch=None,
             if ended and ended():
                 emit("END Interrupted")
                 return 0
-            now = clock()
             if reader.error:
                 raise ControlError("C1 acquisition failed: " + reader.error)
             sweep = reader.latest
+            now = clock()  # A bridge read can block while a new sweep starts.
+            if seconds is not None and now - start >= seconds:
+                break
+            if ended and ended():
+                emit("END Interrupted")
+                return 0
             new_sweep = sweep is not None and sweep.sequence != last_sequence
             if new_sweep:
                 last_sequence = sweep.sequence
@@ -137,25 +172,23 @@ def run(reader, controller, client=None, seconds=30.0, expected_epoch=None,
                 elif now - start > 5.0:
                     raise ControlError("Cannot start: " + reason)
             decision = controller.step(clock())
-            if decision.state in ("FAULT", "BLOCKED"):
-                raise ControlError(decision.reason)
-            if decision.state == "COMPLETE":
-                emit("END " + decision.reason)
+            terminal = decision.state in ("FAULT", "BLOCKED", "COMPLETE")
+            end_reason = decision.reason if terminal else None
+            if not terminal and healthy and stop_ahead and new_sweep:
+                end_reason = front_stop.update(decision)
+            if end_reason:
+                # Never send a motion command for the scan that ended the run.
+                emit(json.dumps({"terminal_reason": end_reason, "sweep": last_sequence,
+                                 "elapsed_s": round(clock() - start, 3),
+                                 "nearest_x_m": decision.nearest_x_m,
+                                 "nearest_y_m": decision.nearest_y_m}, allow_nan=False))
+                if decision.state in ("FAULT", "BLOCKED"):
+                    raise ControlError(end_reason)
+                emit("END " + end_reason)
                 return 0
-            if healthy and stop_ahead and new_sweep:
-                front = decision.front_obstacle_clearance
-                if front is None:
-                    front = decision.front_clearance
-                if front is not None and front <= 0.30:
-                    front_close_scans += 1
-                else:
-                    front_close_scans = 0
-                if front_close_scans >= 3:
-                    emit(f"END Front obstacle at {front:.2f} m clearance")
-                    return 0
             if seconds is not None and clock() - start >= seconds:
                 break
-            active_cruise = slow if fast_window_s is not None and now - start >= fast_window_s else cruise
+            active_cruise = slow if fast_window_s is not None and clock() - start >= fast_window_s else cruise
             left, right = wheels(decision, active_cruise, slow, turn, fast_wall_trial=fast_wall_trial)
             if armed and client:
                 # Recheck receipt age immediately before each leased command.
@@ -167,6 +200,7 @@ def run(reader, controller, client=None, seconds=30.0, expected_epoch=None,
             if now >= next_report or state != last_report:
                 report = asdict(decision)
                 report.update(preview=client is None, sweep=last_sequence,
+                              elapsed_s=round(now-start, 3),
                               wheel_left=left, wheel_right=right,
                               scan_age_s=round(now-sweep.started, 3) if sweep else None,
                               known_bins=sum(math.isfinite(v) for v in sweep.ranges) if sweep else 0)
@@ -246,7 +280,7 @@ def main(argv=None):
                                           args.slow > slow_limit or args.turn > 12):
         parser.error(f"Wall-follow driving requires <={trial_limit} seconds, "
                      f"<={slow_limit}% slow speed and <=12% turn")
-    fast_limit = 10 if args.stop_ahead else FAST_WALL_MAX_SECONDS
+    fast_limit = fast_window(args.stop_ahead)
     if args.drive and fast_wall_trial and (not args.trial or (not close_wall and args.seconds > fast_limit)):
         parser.error(f"Wall-follow cruise above 15% requires a trial of at most {fast_limit} seconds")
     if close_wall and args.drive and not args.trial:

@@ -103,6 +103,17 @@ class USBBridgeTests(unittest.TestCase):
         self.assertEqual(args[args.index("--lidar") + 1], "bridge")
         self.assertEqual(args[args.index("--wall-gap") + 1], "0.3")
 
+    def test_trial_explicitly_passes_defaults_to_the_cli(self):
+        import tempfile
+        profile = dict(trial_enabled=True, lidar="/dev/c1", front_deg=7.5,
+                       sensor_x=0.08, sensor_y=0, radius=0.15)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "roam.json"
+            path.write_text(json.dumps(profile))
+            args = load_roam_args(path, lidar_bridge=True)
+        for option in ("--cruise", "--slow", "--turn"):
+            self.assertEqual(args[args.index(option) + 1], "12")
+
     def test_uncommissioned_phone_trial_is_bounded_and_uses_bridge(self):
         import tempfile
         profile = {"commissioned": False, "trial_enabled": True,

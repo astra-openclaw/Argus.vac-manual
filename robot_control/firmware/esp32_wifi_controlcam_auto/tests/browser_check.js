@@ -4,8 +4,9 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const sketch = fs.readFileSync(path.join(__dirname, '../esp32_wifi_controlcam_auto.ino'), 'utf8');
-const source = sketch.match(/<script>([\s\S]*?)<\/script>/)[1];
+// Run the exact browser script embedded in the firmware's phone page.
+const page = fs.readFileSync(path.join(__dirname, '../PhonePage.h'), 'utf8');
+const source = page.match(/<script>([\s\S]*?)<\/script>/)[1];
 const states = [];
 const lidars = [];
 const posts = [];

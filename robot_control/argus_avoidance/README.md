@@ -1,7 +1,7 @@
 # Argus Pi software
 
-Read [START-HERE.md](START-HERE.md), [current status](../PROJECT-STATUS.md)
-and the [handbook](https://github.com/minesoil/Argus.vac-manual/tree/main/handbook).
+Read [START-HERE.md](START-HERE.md), [LiDAR status](../LIDAR-ROAMING.md)
+and the [archived handbook](https://github.com/minesoil/Argus.vac-manual/tree/008314700ceffd8e293f86914eb7509237ac2245/handbook).
 
 ## Physical camera path
 
@@ -18,7 +18,7 @@ in this drive path.
 - `manual_guard.py`: fresh guard reports forwarded by the bridge.
 - `systemd/`: observer service and bridge drop-in.
 
-[ASSISTED-MANUAL.md](../ASSISTED-MANUAL.md) explains limits and pending
+[The assisted manual record](https://github.com/minesoil/Argus.vac-manual/blob/008314700ceffd8e293f86914eb7509237ac2245/robot_control/ASSISTED-MANUAL.md) explains limits and pending
 real-object stop checks. Unassisted manual and tape mode are unprotected.
 
 ## Offline LiDAR algorithm and small simulator
@@ -32,9 +32,9 @@ python -m unittest discover -s tests -v
 python -m argus_avoidance.simulate --output reports/standalone-simulation.json
 ```
 
-Tests open no motor port. Windows can use Run-Checks.ps1 with an existing
-interpreter. Inspect skips if dependencies are absent. Simulation is not
-physical lidar or braking validation.
+For the full offline suite, run `python -B ../check_offline.py` here.
+Check for skipped tests if dependencies are absent. Simulation cannot establish
+physical clearance or braking distance.
 
 ## Optional ROS2 preview
 
@@ -51,6 +51,5 @@ geometry, unit conversion and commissioning. Provisional radius0.22m plus
 0.03m margin, forward0.05m/s and turn0.30rad/s are software estimates, not
 measured hardware settings. Unknown/stale/replayed data deny clearance.
 
-[ORANGE-PI-CHECK.md](reports/ORANGE-PI-CHECK.md) records dated synthetic ROS
-tests. [CORNER-CHECK.md](reports/CORNER-CHECK.md) records incomplete tape
-turns. Current status supersedes older reports' pending/installed claims.
+The [archived reports](https://github.com/minesoil/Argus.vac-manual/tree/008314700ceffd8e293f86914eb7509237ac2245/robot_control/argus_avoidance/reports)
+cover earlier synthetic ROS tests and incomplete tape turns.

@@ -22,7 +22,11 @@ Releasing the joystick requests zero wheel speed. Press **STOP** to latch the
 stopped mode. Select control again before driving after a stop or command timeout.
 The camera relay and its `/frame` endpoint retain the existing JPEG protocol.
 
-## LiDAR phone map (source update, not yet flashed)
+## LiDAR phone map
+
+The 14 December 2026 Pi service log shows the optional USB map relay disabled.
+The bridge still provided fresh C1 scans locally. A stale phone map alone
+cannot establish a scanner failure.
 
 The phone page opens on a live LiDAR map. Its Camera tab retains the optional
 `/frame` preview for later use. The map is display-only; it does not change
