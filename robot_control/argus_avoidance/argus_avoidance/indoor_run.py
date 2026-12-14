@@ -207,7 +207,7 @@ def main(argv=None):
         signal.signal(sig, lambda *_: stopped.__setitem__(0, True))
     folder = Path(".state/indoor") / str(time.time_ns())
     print("Private map folder", folder, flush=True)
-    client = RoamClient("http://127.0.0.1:8766", timeout=.15) if args.drive else None
+    client = RoamClient("http://127.0.0.1:8766", timeout=.25) if args.drive else None
     return run(BridgeC1Reader(), room, args.seconds, pose, folder, client,
                args.expected_epoch, cancelled=lambda: stopped[0])
 
