@@ -20,6 +20,7 @@ class CoverageRoom(Room):
         self.targets = deque()
         self.remaining = None
         self.detour = None
+        self.target_margin = .30
 
     def masks(self):
         distance = cv2.distanceTransform((self.grid < 0).astype('uint8'), cv2.DIST_L2, 5)*CELL
@@ -31,7 +32,7 @@ class CoverageRoom(Room):
         _, labels = cv2.connectedComponents(clear.astype('uint8'), connectivity=4)
         connected = labels == labels[start[1], start[0]]
         # Leave the forward braking corridor plus turning room at corners.
-        return start, connected, connected & (obstacles > self.radius + .30)
+        return start, connected, connected & (obstacles > self.radius + self.target_margin)
 
     def schedule(self, start, area):
         contours, _ = cv2.findContours(area.astype('uint8'), cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
@@ -127,7 +128,10 @@ class CoverageRoom(Room):
             left, right, state = super().command()
         except ForwardBlocked:
             if self.detour is not None:
-                raise
+                self.detour = None
+                self.targets.clear()
+                self.target_margin = min(.36, self.target_margin + .08)
+                self.plan()
             self.detour = self.goal = self.clear_turn()
             self.turning = True
             return 0, 0, "Stopping before turn"
