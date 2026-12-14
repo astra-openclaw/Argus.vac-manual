@@ -2,6 +2,11 @@
 
 ## 14 December 2026
 
+The [indoor exploration prototype](progress/2026-12-14-indoor.md) ran on
+the Pi in preview. It built a local map from 61 real sweeps while stationary.
+The rotation clearance check blocked motion. All 164 tests passed locally and
+on the Pi. The running bridge still selects the earlier wall trial.
+
 The dashboard, archive and firmware have been restored alongside the newer
 navigation files. The Pi bridge provided live C1 scans with both drive outputs
 zero. The [navigation record](LIDAR-ROAMING.md) describes the controller changes

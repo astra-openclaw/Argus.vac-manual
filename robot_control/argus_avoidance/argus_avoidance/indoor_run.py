@@ -1,0 +1,135 @@
+"""Bounded room exploration. Preview is the default and never opens a drive session."""
+import argparse
+import json
+import math
+from pathlib import Path
+import signal
+import time
+
+from .c1_bridge import BridgeC1Reader
+from .follow import ControlError
+from .indoor import Room, Lost
+from .roam import RoamClient
+
+
+def run(reader, room, seconds, pose, folder, client=None, epoch=None,
+        clock=time.monotonic, sleep=time.sleep, cancelled=lambda: False, emit=print):
+    start = clock()
+    last_seq = 0
+    last_fresh = start
+    armed = False
+    previous = None
+    baseline = None
+    baseline_at = start
+    turning_at = None
+    reason = "Time limit"
+    result = 0
+    try:
+        if not math.isfinite(seconds) or not 0 < seconds <= 90:
+            raise ValueError("Invalid trial duration")
+        if client and (type(epoch) is not int or not 0 <= epoch <= 0xffffffff):
+            raise ValueError("Phone start required")
+        folder.mkdir(parents=True, exist_ok=False)
+        with (folder/"trace.jsonl").open("x") as log:
+            while clock()-start < seconds:
+                if cancelled():
+                    raise Lost("Interrupted")
+                sweep = reader.latest
+                now = clock()
+                if now-start >= seconds:
+                    break
+                if now-last_fresh > .30:
+                    raise Lost("No fresh sweep")
+                if sweep is None or sweep.sequence == last_seq:
+                    sleep(.025)
+                    continue
+                if sweep.sequence < last_seq or not (0 <= now-sweep.started <= .32
+                        and sweep.started <= sweep.finished <= now):
+                    raise Lost("Delayed or invalid sweep")
+                last_seq, last_fresh = sweep.sequence, now
+                room.observe(sweep.scan(*pose))
+                try:
+                    left, right, state = room.command()
+                except Lost as error:
+                    if client:
+                        raise
+                    left, right, state = 0, 0, str(error)
+                if state == "No reachable new floor":
+                    reason = state
+                    break
+                if client and state == "Aligning":
+                    if turning_at is None:
+                        turning_at = now
+                    if now-turning_at > 15:
+                        raise Lost("Alignment timeout")
+                else:
+                    turning_at = None
+                if client and (left or right):
+                    if baseline is None:
+                        baseline, baseline_at = room.pose.copy(), now
+                    if now-baseline_at >= 3:
+                        dx, dy, da = room.pose-baseline
+                        if math.hypot(dx, dy) < .025 and abs(da) < .07:
+                            raise Lost("No measured motion")
+                        baseline, baseline_at = room.pose.copy(), now
+                    if not armed:
+                        if cancelled() or clock()-start >= seconds or clock()-sweep.started > .32:
+                            raise Lost("Start expired")
+                        client.arm(expected_epoch=epoch)
+                        armed = True
+                if armed:
+                    if max(abs(left), abs(right)) > 12:
+                        raise Lost("Command exceeds indoor cap")
+                    if cancelled() or clock()-start >= seconds or clock()-sweep.started > .32:
+                        raise Lost("Command expired")
+                    client.drive(left, right)
+                record = json.dumps(dict(t=round(now-start, 3), sweep=last_seq,
+                                         pose=room.pose.round(4).tolist(), state=state,
+                                         wheels=[left, right], preview=client is None))
+                print(record, file=log, flush=True)
+                if previous != state or room.frames % 10 == 0:
+                    emit(record)
+                previous = state
+                if room.frames % 20 == 0:
+                    room.save(folder)
+            if not room.frames:
+                raise Lost("No usable scan")
+    except (ControlError, OSError, ValueError) as error:
+        reason, result = str(error), 1
+    finally:
+        if client:
+            client.stop()
+            client.close()
+    emit(("STOP " if result else "END ") + reason)
+    if room.frames:
+        room.save(folder)
+        (folder/"end.txt").write_text(reason+"\n")
+    return result
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--drive", action="store_true")
+    parser.add_argument("--expected-epoch", type=int)
+    parser.add_argument("--radius", type=float, required=True)
+    parser.add_argument("--seconds", type=float, default=8)
+    parser.add_argument("--front-deg", type=float, required=True)
+    parser.add_argument("--sensor-x", type=float, required=True)
+    parser.add_argument("--sensor-y", type=float, required=True)
+    args = parser.parse_args(argv)
+    pose = args.front_deg, args.sensor_x, args.sensor_y
+    if not all(map(math.isfinite, pose)) or math.hypot(*pose[1:]) > args.radius:
+        parser.error("Invalid sensor pose")
+    room = Room(args.radius)
+    stopped = [False]
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, lambda *_: stopped.__setitem__(0, True))
+    folder = Path(".state/indoor") / str(time.time_ns())
+    print("Private map folder", folder, flush=True)
+    client = RoamClient("http://127.0.0.1:8766", timeout=.15) if args.drive else None
+    return run(BridgeC1Reader(), room, args.seconds, pose, folder, client,
+               args.expected_epoch, cancelled=lambda: stopped[0])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
