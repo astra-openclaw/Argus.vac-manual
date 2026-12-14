@@ -94,9 +94,13 @@ def claim_phone_start(controller, state, follower, launch=subprocess.Popen, roam
         return follower
     if follower is not None and follower.poll() is None:
         return follower
-    command = ([sys.executable, "-u", "-m", "argus_avoidance.roam", "--drive"] + roam_args
-               if kind == "roam" else
-               [sys.executable, "-m", "argus_avoidance.follow", "--drive", "--seconds", "30"])
+    if kind == "roam":
+        indoor = roam_args[:1] == ["--indoor"]
+        module = "argus_avoidance.indoor_run" if indoor else "argus_avoidance.roam"
+        command = [sys.executable, "-u", "-m", module, "--drive"]
+        command += roam_args[1:] if indoor else roam_args
+    else:
+        command = [sys.executable, "-m", "argus_avoidance.follow", "--drive", "--seconds", "30"]
     return launch(command + ["--expected-epoch", str(epoch)])
 
 
@@ -127,6 +131,24 @@ def load_roam_args(path, lidar_bridge=False):
     if path is None:
         return None
     profile = json.loads(Path(path).read_text())
+    if profile.get("indoor") is True:
+        if (not lidar_bridge or profile.get("geometry_verified") is not True
+                or profile.get("trial_enabled") is not True
+                or profile.get("commissioned") is not False
+                or profile.get("continuous", False) is not False):
+            return None
+        fields = ("radius", "front_deg", "sensor_x", "sensor_y", "seconds")
+        if any(type(profile.get(k)) not in (float, int) or not math.isfinite(profile[k])
+               for k in fields):
+            return None
+        limit = 90 if profile.get("indoor_trial_verified") is True else 8
+        if (not .21 <= profile["radius"] <= .45 or not 0 < profile["seconds"] <= limit
+                or math.hypot(profile["sensor_x"], profile["sensor_y"]) > profile["radius"]):
+            return None
+        result = ["--indoor"]
+        for key in fields:
+            result.extend(["--" + key.replace("_", "-"), str(profile[key])])
+        return result
     commissioned = profile.get("commissioned") is True
     trial = profile.get("trial_enabled") is True and not commissioned
     if not commissioned and not trial:
