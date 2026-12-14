@@ -27,6 +27,7 @@ class Reader:
         self.now = 0.
         self.sequence = 0
         self.freeze = False
+        self.gaps = set()
         self.obstacle = False
         self.world = room_world()
 
@@ -40,6 +41,8 @@ class Reader:
         bins = [raw.ranges[-i % 72] for i in range(72)]
         if self.obstacle:
             bins[1] = .18
+        if self.sequence in self.gaps:
+            bins[53] = math.nan
         return Sweep(self.sequence, self.now-.1, self.now, tuple(bins), 500)
 
 
@@ -165,6 +168,24 @@ class IndoorTests(unittest.TestCase):
             self.assertEqual(self.trial(reader, client, epoch)[0], 1)
             client.arm.assert_not_called()
             client.drive.assert_not_called()
+
+    def test_missing_sector_stops_then_recovers_or_disarms(self):
+        for count in (1, 2, 3):
+            reader, client = Reader(), Mock()
+            reader.gaps = set(range(5, 5+count))
+            commands = {}
+            client.drive.side_effect = lambda *pair: commands.update({reader.sequence: pair})
+            result, reason = self.trial(reader, client)
+            self.assertTrue(any(commands[4]))
+            for seq in reader.gaps:
+                self.assertEqual(commands[seq], (0, 0))
+            if count == 3:
+                self.assertEqual((result, reason), (1, "Repeated incomplete scans"))
+                self.assertEqual(max(commands), 7)
+            else:
+                self.assertEqual(result, 0)
+                self.assertTrue(any(commands[5+count]))
+            client.stop.assert_called_once()
 
     def test_no_motion_disarms(self):
         result, reason = self.trial(Reader(), Mock(), seconds=5)
