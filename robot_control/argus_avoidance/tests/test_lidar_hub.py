@@ -5,10 +5,25 @@ from pathlib import Path
 import struct
 import sys
 import unittest
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from argus_avoidance.c1 import Sweep
 from argus_avoidance.lidar_hub import LidarHub, MAP_MAGIC, map_frame
+from argus_avoidance.usb_bridge import poll_state
+
+
+class PhoneMapTests(unittest.TestCase):
+    @patch("argus_avoidance.usb_bridge.time.monotonic", return_value=10.)
+    def test_gpio_poll_only_attaches_fresh_rotated_ranges(self, clock):
+        controller = Mock()
+        hub = Mock(front_deg=7.5)
+        hub.latest = Sweep(1, 9.8, 9.9, (math.nan, 1.) + (2.,)*70, 500)
+        poll_state(controller, hub, True)
+        controller.request.assert_called_once_with("/map", {"bins": "14"+"28"*70+"00"})
+        clock.return_value = 11.
+        poll_state(controller, hub, True)
+        controller.request.assert_called_with("/state")
 
 
 class Clock:

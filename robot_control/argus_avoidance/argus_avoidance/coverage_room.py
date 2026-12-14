@@ -1,11 +1,12 @@
 """Perimeter, alternating lanes, then missed patches on known reachable floor."""
 from collections import deque
 import json
+import math
 
 import cv2
 import numpy as np
 
-from .indoor import CELL, SIZE, Lost, Room, cells, xy
+from .indoor import CELL, SIZE, ForwardBlocked, Lost, Room, cells, rotate, xy
 
 
 class CoverageRoom(Room):
@@ -18,6 +19,7 @@ class CoverageRoom(Room):
         super().__init__(radius)
         self.targets = deque()
         self.remaining = None
+        self.detour = None
 
     def masks(self):
         distance = cv2.distanceTransform((self.grid < 0).astype('uint8'), cv2.DIST_L2, 5)*CELL
@@ -28,7 +30,8 @@ class CoverageRoom(Room):
             raise Lost("Insufficient mapped starting clearance")
         _, labels = cv2.connectedComponents(clear.astype('uint8'), connectivity=4)
         connected = labels == labels[start[1], start[0]]
-        return start, connected, connected & (obstacles > self.radius + .40)
+        # Leave the forward braking corridor plus turning room at corners.
+        return start, connected, connected & (obstacles > self.radius + .36)
 
     def schedule(self, start, area):
         contours, _ = cv2.findContours(area.astype('uint8'), cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
@@ -45,6 +48,9 @@ class CoverageRoom(Room):
                     self.targets.append(("Lanes", (x, y)))
 
     def plan(self):
+        if self.detour is not None:
+            self.goal = self.detour
+            return
         start, connected, area = self.masks()
         missing = area & (self.visited == 0)
         self.remaining = int(missing.sum())
@@ -88,8 +94,43 @@ class CoverageRoom(Room):
         if self.goal is None:
             raise Lost("No clear approach to coverage target")
 
+    def clear_turn(self):
+        """Choose a short mapped path along the obstacle, toward the next target."""
+        _, connected, _ = self.masks()
+        options = []
+        for degrees in (90, -90, 105, -105, 120, -120):
+            angle = math.radians(degrees)
+            x, y = rotate(self.points, -angle).T
+            if np.any((x >= -self.radius-.06) & (x <= self.radius+.31)
+                      & (abs(y) <= self.radius+.11)):
+                continue
+            heading = self.pose[2] + angle
+            end = self.pose[:2] + .24*np.array([math.cos(heading), math.sin(heading)])
+            path = cells(np.linspace(self.pose[:2], end, 20))
+            if connected[path[:, 1], path[:, 0]].all():
+                score = np.linalg.norm(end-self.goal) + .002*abs(degrees)
+                options.append((score, end))
+        if not options:
+            raise Lost("No clear turn")
+        return min(options, key=lambda option: option[0])[1]
+
     def command(self):
-        left, right, state = super().command()
+        if self.detour is not None:
+            if np.linalg.norm(self.detour-self.pose[:2]) < .075:
+                self.detour = self.goal = None
+            else:
+                _, connected, _ = self.masks()
+                path = cells(np.linspace(self.pose[:2], self.detour, 20))
+                if not connected[path[:, 1], path[:, 0]].all():
+                    raise Lost("Turn path blocked")
+        try:
+            left, right, state = super().command()
+        except ForwardBlocked:
+            if self.detour is not None:
+                raise
+            self.detour = self.goal = self.clear_turn()
+            self.turning = True
+            return 0, 0, "Stopping before turn"
         if state == "Exploring":
             state = self.phase
         return left, right, state

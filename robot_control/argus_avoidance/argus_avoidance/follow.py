@@ -140,6 +140,8 @@ def main(argv=None):
             delay = min(next_frame_at - time.monotonic(), deadline - time.monotonic())
             if delay > 0:
                 time.sleep(delay)
+                # Recheck both deadlines if the platform woke us early.
+                continue
             if time.monotonic() >= deadline:
                 break
             started = time.monotonic()

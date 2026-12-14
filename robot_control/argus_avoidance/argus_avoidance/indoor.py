@@ -11,6 +11,10 @@ class Lost(ValueError):
     """Do not drive with uncertain position or clearance."""
 
 
+class ForwardBlocked(Lost):
+    """The current heading has insufficient braking distance."""
+
+
 def rotate(points, yaw):
     c, s = math.cos(yaw), math.sin(yaw)
     return points @ np.array([[c, s], [-s, c]])
@@ -194,10 +198,10 @@ class Room:
             return -10*sign, 10*sign, "Aligning"
         # Include braking room along straight and turning paths, on every sweep.
         x, y = self.points.T
-        if np.any((x >= 0) & (x <= inflated+.25) & (abs(y) <= inflated+.05)):
-            raise Lost("Forward corridor obstructed")
         if np.any((abs(x) <= inflated) & (abs(y) <= inflated+.05)):
             raise Lost("Side clearance too small")
+        if np.any((x >= 0) & (x <= inflated+.25) & (abs(y) <= inflated+.05)):
+            raise ForwardBlocked("Forward corridor obstructed")
         base = 12 if abs(err) < .2 else 10
         correction = min(4, round(9*abs(err)))
         return (base-correction if err > 0 else base,

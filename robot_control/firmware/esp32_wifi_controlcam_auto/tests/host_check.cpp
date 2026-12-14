@@ -234,6 +234,11 @@ int main() {
   };
   reset();
   assert(jsonValue(gpio("1,state"), "status") == "200");
+  std::string scanHex = "0ff0" + std::string(140, '0');
+  assert(jsonValue(gpio("10,map," + scanHex), "status") == "200");
+  assert(lidarMap.bins[0] == 15 && lidarMap.bins[1] == 240);
+  assert(jsonValue(gpio("11,map,ff" + scanHex.substr(2)), "status") == "400");
+  assert(lidarMap.bins[0] == 15 && control.mode == DriveMode::Stopped);
   automatic = jsonValue(gpio("2,arm," + epoch()), "session");
   assert(jsonValue(gpio("3,drive," + automatic + ",1,25,35"), "status") == "204");
   testNow += 100; updateMotors();

@@ -401,6 +401,9 @@ void processControlPacket(char* payload, bool viaGPIO) {
   if (count >= 2 && parseUnsigned(String(parts[0]), requestId)) {
     if (strcmp(parts[1], "state") == 0 && count == 2) {
       status = 200;
+    } else if (viaGPIO && count == 3 && strcmp(parts[1], "map") == 0) {
+      // Display only. Return normal status without renewing the drive lease.
+      status = lidarMap.updateHex(parts[2], millis()) ? 200 : 400;
     } else if (viaGPIO && strcmp(parts[1], "garm") == 0 && count == 3 &&
                parseUnsigned(String(parts[2]), epoch)) {
       if (epoch != control.epoch) status = 409;

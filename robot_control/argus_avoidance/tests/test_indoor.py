@@ -82,6 +82,21 @@ class IndoorTests(unittest.TestCase):
         room.plan()
         self.assertEqual(room.phase, "Missed patches")
 
+    def test_blocked_forward_stops_then_pivots_only_into_known_space(self):
+        room = CoverageRoom(.23)
+        room.frames = 5
+        room.grid[110:191, 110:162] = -1
+        room.goal = np.array([.2, 0.])
+        room.points = np.array([[.44, 0.], [0., -.45], [0., .9]])
+        self.assertEqual(room.command()[:2], (0, 0))
+        self.assertEqual(room.command()[:2], (-10, 10))
+        room.pose[2] = math.pi/2
+        room.points = np.array([[0., -.44], [-.45, 0.], [.9, 0.]])
+        self.assertEqual(room.command()[:2], (12, 12))
+        room.grid[145, 150] = 5
+        with self.assertRaises(Lost):
+            room.command()
+
     def test_unreachable_floor_does_not_claim_coverage(self):
         room = CoverageRoom(.23)
         room.grid[140:161,140:161] = -1
