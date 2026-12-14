@@ -33,6 +33,7 @@ class SerialAutoClient(ESP32AutoClient):
         self.port.open()
         self.buffer = bytearray()
         self.request_id = 0
+        self.boot_id = None
         self.last_relay = 0.0
         # Allow a partial camera packet from the previous program to expire.
         time.sleep(1.6)
@@ -88,6 +89,10 @@ class SerialAutoClient(ESP32AutoClient):
                         raise ControlError(f"ESP32 rejected serial control ({status})", status if status == 400 else 503)
                     if endpoint == "/map":
                         self.map_accepted = True
+                    if "boot_id" in reply and reply["boot_id"] != getattr(self, "boot_id", None):
+                        self.boot_id = reply["boot_id"]
+                        print(f"ESP32 boot={self.boot_id} uptime_ms={reply.get('uptime_ms')} "
+                              f"reset_reason={reply.get('reset_reason')}", flush=True)
                     return reply
         except (OSError, ValueError) as error:
             raise ControlError("Serial control connection failed") from error
