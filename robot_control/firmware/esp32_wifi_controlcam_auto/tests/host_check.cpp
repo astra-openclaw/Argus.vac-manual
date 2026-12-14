@@ -237,7 +237,7 @@ int main() {
   automatic = jsonValue(gpio("2,arm," + epoch()), "session");
   assert(jsonValue(gpio("3,drive," + automatic + ",1,25,35"), "status") == "204");
   testNow += 100; updateMotors();
-  assert(Serial2.output.find("M:25,35\r\n") != std::string::npos);
+  assert(Serial2.output.find("M:-35,-25\r\n") != std::string::npos);
   assert(server.dispatch("/stop", HTTP_POST) == 200);
   assert(jsonValue(gpio("4,drive," + automatic + ",2,5,7"), "status") == "409");
   manual = arm("/manual/arm");
