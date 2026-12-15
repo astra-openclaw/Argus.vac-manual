@@ -91,6 +91,8 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
                     # Never map partial data or reuse the previous wheel command.
                     if armed:
                         send_wheels(client, sample, 0, 0, clock)
+                    if hasattr(room, "scan_paused"):
+                        room.scan_paused()
                     gaps += 1
                     if gap_started is None:
                         gap_started = now
@@ -143,14 +145,18 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
                             raise Lost("No measured motion")
                         baseline, baseline_at = room.pose.copy(), now
                     if not armed:
-                        if cancelled() or clock()-start >= seconds or clock()-sweep.started > .32:
+                        if cancelled():
+                            raise Lost("Interrupted")
+                        if clock()-start >= seconds or clock()-sweep.started > .32:
                             raise Lost("Start expired")
                         client.arm(expected_epoch=epoch)
                         armed = True
                 if armed:
                     if max(abs(left), abs(right)) > 12:
                         raise Lost("Command exceeds indoor cap")
-                    if cancelled() or clock()-start >= seconds or clock()-sweep.started > .32:
+                    if cancelled():
+                        raise Lost("Interrupted")
+                    if clock()-start >= seconds or clock()-sweep.started > .32:
                         if clock()-start >= seconds:
                             reason = "Time limit"
                             break
@@ -160,13 +166,17 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
                         forward_origin = None
                     elif forward_origin is None:
                         forward_origin = room.pose.copy()
+                details = room.telemetry() if hasattr(room, "telemetry") else {}
                 record = json.dumps(dict(t=round(now-start, 3), sweep=last_seq,
                                          pose=room.pose.round(4).tolist(), state=state,
-                                         wheels=[left, right], preview=client is None))
+                                         wheels=[left, right], preview=client is None, **details))
                 print(record, file=log, flush=True)
                 if previous != state or room.frames % 10 == 0:
                     emit(record)
                 previous = state
+                if getattr(room, "finished", False):
+                    reason = state
+                    break
                 if not armed and room.frames % 20 == 0:
                     room.save(folder)
             if not room.frames:

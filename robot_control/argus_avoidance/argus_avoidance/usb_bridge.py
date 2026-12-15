@@ -106,10 +106,12 @@ def claim_phone_start(controller, state, follower, launch=subprocess.Popen, roam
     if follower is not None and follower.poll() is None:
         return follower
     if kind == "roam":
-        indoor = roam_args[:1] == ["--indoor"]
-        module = "argus_avoidance.indoor_run" if indoor else "argus_avoidance.roam"
+        modes = {"--indoor": "argus_avoidance.indoor_run",
+                 "--corner-demo": "argus_avoidance.corner_run"}
+        selected = modes.get(roam_args[0]) if roam_args else None
+        module = selected or "argus_avoidance.roam"
         command = [sys.executable, "-u", "-m", module, "--drive"]
-        command += roam_args[1:] if indoor else roam_args
+        command += roam_args[1:] if selected else roam_args
     else:
         command = [sys.executable, "-m", "argus_avoidance.follow", "--drive", "--seconds", "30"]
     return launch(command + ["--expected-epoch", str(epoch)])
@@ -142,6 +144,17 @@ def load_roam_args(path, lidar_bridge=False):
     if path is None:
         return None
     profile = json.loads(Path(path).read_text())
+    if not isinstance(profile, dict):
+        return None
+    if "corner_demo" in profile and profile["corner_demo"] is not False:
+        from .corner_run import settings
+        if not lidar_bridge:
+            return None
+        try:
+            settings(profile, drive=True)
+        except ValueError:
+            return None
+        return ["--corner-demo", "--profile", str(Path(path).resolve())]
     if profile.get("indoor") is True:
         if (not lidar_bridge or profile.get("geometry_verified") is not True
                 or profile.get("trial_enabled") is not True
