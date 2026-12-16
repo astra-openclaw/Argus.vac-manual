@@ -1,5 +1,7 @@
 # Current state: dated evidence, not live telemetry
 
+> **Dated snapshot (10 November 2026).** This page is kept for the November handbook. For the current robot state see [Project status](../robot_control/PROJECT-STATUS.md) and the [latest run log](../robot_control/progress/2026-12-14-indoor.md).
+
 The latest robot evidence is from the 9 November work session. This document
 was assembled on 10 November without access to Argus.
 

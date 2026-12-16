@@ -1,5 +1,7 @@
 # Argus Vac decisions and chronology
 
+> **Archived notes.** Links into `updates/`, `text/`, `objects/`, `plans/` and `../workspace/` point to private working files that were not published with this manual, so many of them do not open here. Current documents are listed in [DOCUMENTS.md](../DOCUMENTS.md).
+
 2026-11-22 source reconciliation: use the calibrated raw 7.5° heading and the
 later 14 November loaded trials in place of older 90°/pending-drive summaries.
 Keep the normal systemd phone profile capped at 20 seconds and 12%; the

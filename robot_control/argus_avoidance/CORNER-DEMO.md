@@ -8,6 +8,8 @@ With drive power off, place Argus roughly parallel to a flat wall on its left. A
 
 Keep the right lane, the area beside the wheels and at least 55 cm behind the axle clear. Move feet and cables away. A planar laser can miss low obstacles and drops. Keep Stop within reach. Justin starts physical runs from the phone.
 
+> **Keep the phone awake for the whole run.** The phone page is a dead-man switch. Locking the screen, switching apps, pulling down notifications or moving the page to the background presses Stop. If no heartbeat reaches the ESP32 for 1 second, it stops the robot by itself. Before a run, set auto-lock to at least 2 minutes and stay within good Wi-Fi range.
+
 ## Stationary check
 
 From the package directory on the Pi, preview the installed profile without sending wheel commands. In a staged bundle, substitute `demo.json` for `.state/roam.json`.
@@ -16,7 +18,7 @@ From the package directory on the Pi, preview the installed profile without send
 python3 -B -m argus_avoidance.corner_run --profile .state/roam.json
 ```
 
-The preview takes up to eight seconds. It logs proposed outputs, phase, estimated tire gap and front distance in a private time-stamped folder under `.state/corner`. A null gap means no reliable wall fit. Compare the estimated clearance with the physical measurement before considering a powered test. An estimate alone cannot establish a 4â€“5 cm tolerance. The [C1 specifications](https://bucket-download.slamtec.com/6801eb5f9d98927b8397ef40b64ce94049a32a49/SLAMTEC_rplidar_datasheet_C1_v1.0_en.pdf#page=9) list Â±30 mm accuracy under test conditions.
+The preview takes up to eight seconds. It logs proposed outputs, phase, estimated tire gap and front distance in a private time-stamped folder under `.state/corner`. A null gap means no reliable wall fit. Compare the estimated clearance with the physical measurement before considering a powered test. An estimate alone cannot establish a 4–5 cm tolerance. The [C1 specifications](https://bucket-download.slamtec.com/6801eb5f9d98927b8397ef40b64ce94049a32a49/SLAMTEC_rplidar_datasheet_C1_v1.0_en.pdf#page=9) list ±30 mm accuracy under test conditions.
 
 ## What to expect
 
@@ -36,7 +38,14 @@ Open the latest powered run under `.state/corner/`. Check `end.txt` first, then 
 | Side clearance too small | Check both sides, including behind the axle, for feet, cables or objects. |
 | Right exit blocked | Compare the phase, predicted exit and actual lane. A blocked square lane still stops the trial. |
 | Waiting for full scan | Wheels are held at zero. Check repeated missing sectors, especially 22 and 23. Persistent loss still ends the trial. |
+| Incomplete scans persisted while stopped | The scan stayed incomplete for 1.5 s or 16 sweeps. Look at `missing` in `trace.jsonl`: the same bins every time point to something on the chassis or a cable in the scan plane; changing bins point to the room (glass, black or shiny surfaces). |
+| Need all 72 valid C1 bins | Several bins were missing at once. In the source before the December 16 review, two or more missing bins ended the run immediately; the fix pauses for up to six. |
+| No fresh sweep | No new LiDAR revolution arrived for 0.3 s. Check the C1 cable and USB adapter, and the bridge journal for scanner errors. |
+| ESP32 control connection failed / reply timed out | A drive command got no reply in time. Check `ack_ms` in `scans.jsonl` and the bridge journal for `health poll missed`. Check the ESP32 `boot_id`; a new value means it reset (see `reset_reason`). |
+| Control session ended or another operator took over | The ESP32 ended the run: phone Stop, the phone locked or lost Wi-Fi, a joystick takeover, or the 350 ms drive lease expired. `max_loop_ms` in the ESP32 `/state` shows whether its loop stalled. |
+| Start alignment timed out / Corner turn not converging | Check the phase in `trace.jsonl`. Pauses for missing scans no longer use up these budgets; a real stall still does. |
 | No measured motion | The stall check now counts three seconds of commanded motion. Zero-speed pauses suspend the timer without resetting it. The 90-second trial deadline continues. |
+| Time limit | Normal end. The corner trial is one supervised pass of at most 90 seconds, not continuous cleaning. |
 
 ## Offline checks
 

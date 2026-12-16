@@ -1,8 +1,10 @@
 # Argus on your Orange Pi
 
+> **Dated guide (November 2026).** Setup steps still apply, but the robot has changed since (C1 LiDAR, GPIO link, corner demo). Check [Project status](../PROJECT-STATUS.md) and the [corner demo](CORNER-DEMO.md) for the current state, and run code from [Argus_Vac_Main_Code](https://github.com/minesoil/Argus_Vac_Main_Code).
+
 The [handbook](https://github.com/minesoil/Argus.vac-manual/tree/main/handbook)
-has the full walkthrough. Latest robot evidence is dated November9;
-[current status](../PROJECT-STATUS.md) was assembled November10 offline.
+has the full walkthrough. Latest robot evidence is dated November 9;
+[current status](../PROJECT-STATUS.md) was assembled November 10 offline.
 
 ## Open the right folder
 

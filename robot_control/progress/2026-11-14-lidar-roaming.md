@@ -269,4 +269,4 @@ The record does not establish whether Justin tapped Stop, hid/locked the page,
 or lost its heartbeat. Contact and motor-power state after this attempt were
 not confirmed. Therefore this was not a verified full-minute phone run, much
 less an unlimited room run. The normal systemd profile remained the capped
-20-second trial. See the [22 November source reconciliation](../../../knowledge/updates/2026-11-22-context-refresh.md).
+20-second trial. See the [22 November source reconciliation](../../knowledge/updates/2026-11-22-context-refresh.md).

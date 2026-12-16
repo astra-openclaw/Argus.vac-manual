@@ -1,5 +1,7 @@
 # Argus Vac — current physical build
 
+> **Archived notes.** Links into `updates/`, `text/`, `objects/`, `plans/` and `../workspace/` point to private working files that were not published with this manual, so many of them do not open here. Current documents are listed in [DOCUMENTS.md](../DOCUMENTS.md).
+
 As of the 2026-11-22 record review, the latest **observed** navigation test is
 from 14 November: corrected raw C1 forward 7.5°, a marker-bag avoidance phone
 trial without contact, and a separate supervised 60-second floor run without
