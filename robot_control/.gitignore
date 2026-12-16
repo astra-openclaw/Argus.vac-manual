@@ -1,7 +1,0 @@
-config.h
-!**/tests/stubs/config.h
-__pycache__/
-*.pyc
-.state/
-build/
-.venv/

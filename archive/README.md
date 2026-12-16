@@ -1,6 +1,6 @@
 # Argus archive
 
-Project notes, saved conversations, images and design files collected from the local Argus archive. Newer robot code remains under robot_control/.
+Project notes, saved conversations, images and design files collected from the local Argus archive. Current [robot code](https://github.com/minesoil/Argus_Vac_Main_Code) lives in a separate repository.
 
 ## Saved Gemini chats
 

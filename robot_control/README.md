@@ -1,13 +1,14 @@
 # Argus robot control
 
-This VS Code checkout contains the Pi controller, ESP32 phone controls and Mega
-firmware. Start with [the LiDAR run record](LIDAR-ROAMING.md). Run
-`python -B check_offline.py` here for the Python, phone and firmware host tests.
+[Open the code repository](https://github.com/minesoil/Argus_Vac_Main_Code/tree/main/robot_control) for the Orange Pi, ESP32 and Mega. Run offline checks from its repository root with `python robot_control/check_offline.py`.
 
+- [Project status](PROJECT-STATUS.md)
+- [LiDAR run record](LIDAR-ROAMING.md)
+- [Corner demo](argus_avoidance/CORNER-DEMO.md)
 - [Pi commands and phone operation](argus_avoidance/START-HERE.md)
 - [Camera-assisted manual prototype, archived](https://github.com/minesoil/Argus.vac-manual/blob/008314700ceffd8e293f86914eb7509237ac2245/robot_control/ASSISTED-MANUAL.md)
 - [Pi/ESP32 wiring](argus_avoidance/PI-ESP32-WIRING.md)
-- [ESP32 source](firmware/esp32_wifi_controlcam_auto/README.md)
+- [ESP32 guide](firmware/esp32_wifi_controlcam_auto/README.md)
 - [Rebuild and learning handbook, archived](https://github.com/minesoil/Argus.vac-manual/tree/008314700ceffd8e293f86914eb7509237ac2245/handbook)
 
 The physical camera/manual route uses Python and GPIO UART. ROS 2 Humble is

@@ -1,5 +1,9 @@
 # Argus progress
 
+## 16 December 2026
+
+The [corner demo](argus_avoidance/CORNER-DEMO.md) now counts commanded motion when checking for stalls. Run 121 stopped while scan interruptions held the wheels at zero. The revised controller passed replay and reached Approach in stationary preview. A powered square turn remains unverified. See the [run record](progress/2026-12-14-indoor.md) and [current source](https://github.com/minesoil/Argus_Vac_Main_Code).
+
 ## 14 December 2026
 
 The [indoor exploration prototype](progress/2026-12-14-indoor.md) ran on

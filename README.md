@@ -1,26 +1,27 @@
-# Argus Vac
+# Argus Vac Manual
 
-[Open the project dashboard](https://minesoil.github.io/Argus.vac-manual/)
+[Project dashboard](https://minesoil.github.io/Argus.vac-manual/) · [Robot source and tests](https://github.com/minesoil/Argus_Vac_Main_Code) · [Progress log](robot_control/progress/2026-12-14-indoor.md)
 
-Robot code, documentation, test results and build progress for Argus Vac.
-The dashboard replaces the earlier Onshape build-guide website; Git history
-preserves that version.
+Argus Vac is a vacuum robot with an Orange Pi, an ESP32, an Arduino Mega and a LiDAR sensor. This manual collects the build instructions, wiring diagrams, design decisions and test records.
 
-- [Current progress and remaining work](robot_control/PROJECT-STATUS.md)
-- [Rebuild handbook: commands, all reviewed code, Linux and ROS 2](handbook/README.md)
-- [Orange Pi beginner guide](robot_control/argus_avoidance/START-HERE.md)
-- [Phone Start implementation and deployment](robot_control/argus_avoidance/PHONE-START-DESIGN.md)
-- [Pi ↔ ESP32 wiring](robot_control/argus_avoidance/PI-ESP32-WIRING.md)
-- [ESP32 firmware](robot_control/firmware/esp32_wifi_controlcam_auto/)
-- [Dashboard maintenance](dashboard/README.md)
-- [Archive: Obsidian, saved Gemini chats, images and earlier work](archive/README.md)
+## Where to start
 
-The dashboard discovers new files automatically from the latest main commit.
-Markdown is rendered, code is readable with line numbers, and explanations sit
-below each file. It is a repository viewer, not live robot telemetry or control.
+| I want to… | Open |
+| --- | --- |
+| Understand how the boards work together | [System overview](handbook/01_HOW_IT_WORKS.md) and [Pi–ESP32 wiring](robot_control/argus_avoidance/PI-ESP32-WIRING.md) |
+| Set up the Orange Pi | [Beginner guide](robot_control/argus_avoidance/START-HERE.md) and [Linux and VS Code](handbook/02_LINUX_AND_VSCODE.md) |
+| Understand the phone controls | [ESP32 guide](robot_control/firmware/esp32_wifi_controlcam_auto/README.md) and [Phone Start design](robot_control/argus_avoidance/PHONE-START-DESIGN.md) |
+| Review navigation | [LiDAR trials](robot_control/LIDAR-ROAMING.md) and [corner demo](robot_control/argus_avoidance/CORNER-DEMO.md) |
+| Check what has been tested | [Project status](robot_control/PROJECT-STATUS.md), [run logs](robot_control/progress/) and [verification reports](robot_control/argus_avoidance/reports/) |
+| Rebuild an earlier version | [November handbook](handbook/README.md) and [firmware provenance](handbook/evidence/FIRMWARE_PROVENANCE.md) |
+| Find a specific document | [Document index](DOCUMENTS.md) and [historical archive](archive/README.md) |
 
-Record real-world validation separately from local tests and plans. Keep passwords,
-private configurations, unreviewed private chats and compiled firmware out of this
-public repository. Justin requested the historical project archive on November 9;
-its public copies are sanitized and retain provenance and omission records.
-Commit reviewed source and documentation after meaningful changes.
+## December 16, 2026
+
+The latest corner controller counts time under commanded motion so interruptions in scan data do not trigger a false stall. The [indoor test log](robot_control/progress/2026-12-14-indoor.md) separates powered runs from offline replay. A complete square turn with the revised timer still needs a powered test.
+
+## Repository guide
+
+Use [Argus_Vac_Main_Code](https://github.com/minesoil/Argus_Vac_Main_Code/tree/main/robot_control) for current firmware, navigation, configuration and tests. Run commands in the guides from that checkout. The Pi has its own deployed copy.
+
+This repository also hosts the [dashboard](dashboard/README.md). The handbook preserves its dated teaching snapshot and the archive preserves earlier designs. Check the dates before using older wiring diagrams, particularly those for A4988 drivers. The current build uses TB6600 drivers.
