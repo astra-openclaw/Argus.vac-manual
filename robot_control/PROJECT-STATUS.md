@@ -1,6 +1,12 @@
 # Argus progress
 
-## 16 December 2026
+## 16 December 2026 · Powered trials
+
+The Orange Pi ran the updated navigation package. Both trials stopped before the pivot. The first lost the short box face. The second tracked a wider board but could not confirm enough mapped clearance to turn. Both recorded complete sweeps throughout.
+
+[Read the trial results and room coverage proposal](progress/2026-12-16-navigation.md). The ESP32 and Mega updates remain deferred. The next measurement is how far the robot travels sideways compared with its LiDAR pose estimate.
+
+## 16 December 2026 · Earlier replay
 
 The [corner demo](argus_avoidance/CORNER-DEMO.md) now counts commanded motion when checking for stalls. Run 121 stopped while scan interruptions held the wheels at zero. The revised controller passed replay and reached Approach in stationary preview. A powered square turn remains unverified. See the [run record](progress/2026-12-14-indoor.md) and [current source](https://github.com/minesoil/Argus_Vac_Main_Code).
 

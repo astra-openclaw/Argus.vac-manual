@@ -1,5 +1,7 @@
 # Argus left wall and right corner trial
 
+**Later on 16 December 2026** · [Two powered runs and the room coverage proposal](../progress/2026-12-16-navigation.md). Neither run completed the pivot.
+
 On 16 December 2026 the Pi’s **LiDAR Roam** button was configured for one supervised left-wall pass and a right turn, with a 90-second limit. The repository template keeps drive disabled. Preserve the Pi’s own C1 and GPIO settings. See the [deployment log](../progress/2026-12-14-indoor.md#2026-12-16--corner-demo) for versions, tests and remaining issues.
 
 ## Setup

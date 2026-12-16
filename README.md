@@ -1,6 +1,6 @@
 # Argus Vac Manual
 
-[Project dashboard](https://minesoil.github.io/Argus.vac-manual/) · [Robot source and tests](https://github.com/minesoil/Argus_Vac_Main_Code) · [Progress log](robot_control/progress/2026-12-14-indoor.md)
+[Project dashboard](https://minesoil.github.io/Argus.vac-manual/) · [Robot source and tests](https://github.com/minesoil/Argus_Vac_Main_Code) · [Progress log](robot_control/progress/2026-12-16-navigation.md)
 
 Argus Vac is a vacuum robot with an Orange Pi, an ESP32, an Arduino Mega and a LiDAR sensor. This manual collects the build instructions, wiring diagrams, design decisions and test records.
 
@@ -18,7 +18,7 @@ Argus Vac is a vacuum robot with an Orange Pi, an ESP32, an Arduino Mega and a L
 
 ## December 16, 2026
 
-The latest corner controller counts time under commanded motion so interruptions in scan data do not trigger a false stall. The [indoor test log](robot_control/progress/2026-12-14-indoor.md) separates powered runs from offline replay. A complete square turn with the revised timer still needs a powered test.
+Both powered trials stopped before the right turn. The [field report](robot_control/progress/2026-12-16-navigation.md) explains why the short box disappeared from the wall fit and why the wider board led to a clearance stop. It also outlines a simpler approach to room coverage. Only the Orange Pi software was updated.
 
 ## Repository guide
 
