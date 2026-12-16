@@ -1,5 +1,7 @@
 # Argus Vac — project memory
 
+> **Archived notes.** Links into `updates/`, `text/`, `objects/`, `plans/` and `../workspace/` point to private working files that were not published with this manual, so many of them do not open here. Current documents are listed in [DOCUMENTS.md](../DOCUMENTS.md).
+
 Context refresh, 2026-11-22, published in
 [4c0f62e](https://github.com/minesoil/Argus.vac-manual/commit/4c0f62e580ef305597f95a68f2700bc6e81922dc):
 14 November records establish a corrected-heading

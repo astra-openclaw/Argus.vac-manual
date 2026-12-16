@@ -1,5 +1,7 @@
 # Argus Vac topic map
 
+> **Archived notes.** Links into `updates/`, `text/`, `objects/`, `plans/` and `../workspace/` point to private working files that were not published with this manual, so many of them do not open here. Current documents are listed in [DOCUMENTS.md](../DOCUMENTS.md).
+
 [22 November cross-source refresh: corrected-heading 60-second no-contact
 trial; brief indoor no-limit session ended for unknown control reason; N20
 side-brush parts fitted but untested; Drive December 31 goal and GitHub

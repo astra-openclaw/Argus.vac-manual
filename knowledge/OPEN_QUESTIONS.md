@@ -1,5 +1,7 @@
 # Unresolved project facts
 
+> **Archived notes.** Links into `updates/`, `text/`, `objects/`, `plans/` and `../workspace/` point to private working files that were not published with this manual, so many of them do not open here. Current documents are listed in [DOCUMENTS.md](../DOCUMENTS.md).
+
 As of 2026-11-22: why did the indoor no-duration-limit phone session end after
 a brief start (`Control session ended or another operator took over`)? Justin's
 Stop/page/heartbeat action and contact outcome were not recorded. Recheck
