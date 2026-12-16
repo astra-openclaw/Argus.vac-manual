@@ -233,6 +233,13 @@ class IndoorTests(unittest.TestCase):
                              (1, "Measured reverse motion during forward drive"))
         client.stop.assert_called_once()
 
+    def test_intermittent_holds_pause_but_do_not_reset_stall_timer(self):
+        for seconds, expected in ((4, (0, "Time limit")), (8, (1, "No measured motion"))):
+            reader, client = Reader(), Mock()
+            reader.gaps = set(range(4, 80, 2))
+            self.assertEqual(self.trial(reader, client, seconds=seconds), expected)
+            client.stop.assert_called_once()
+
     def test_no_motion_disarms(self):
         result, reason = self.trial(Reader(), Mock(), seconds=5)
         self.assertEqual((result, reason), (1, "No measured motion"))

@@ -45,7 +45,8 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
     armed = False
     previous = None
     baseline = None
-    baseline_at = start
+    drive_elapsed = 0.
+    moving_since = None
     turning_at = None
     forward_origin = None
     reason = "Time limit"
@@ -82,6 +83,11 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
                         and sweep.started <= sweep.finished <= now):
                     raise Lost("Delayed or invalid sweep")
                 last_seq, last_fresh = sweep.sequence, now
+                # Charge the previous command through this fresh sweep. A
+                # safety pause suspends the motion budget without erasing it.
+                if moving_since is not None:
+                    drive_elapsed += now - moving_since
+                    moving_since = None
                 sample = dict(sweep=sweep, t=now-start, age_ms=round(1000*(now-sweep.started), 1))
                 samples.append(sample)
                 scan = sweep.scan(*pose)
@@ -138,12 +144,13 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
                     turning_at = None
                 if client and (left or right):
                     if baseline is None:
-                        baseline, baseline_at = room.pose.copy(), now
-                    if now-baseline_at >= 3:
+                        baseline = room.pose.copy()
+                    if drive_elapsed >= 3:
                         dx, dy, da = room.pose-baseline
                         if math.hypot(dx, dy) < .025 and abs(da) < .07:
                             raise Lost("No measured motion")
-                        baseline, baseline_at = room.pose.copy(), now
+                        baseline = room.pose.copy()
+                        drive_elapsed = 0.
                     if not armed:
                         if cancelled():
                             raise Lost("Interrupted")
@@ -162,6 +169,8 @@ def run(reader, room, seconds, pose, folder, client=None, epoch=None,
                             break
                         raise Lost("Command expired")
                     send_wheels(client, sample, left, right, clock)
+                    if left or right:
+                        moving_since = now
                     if min(left, right) <= 0:
                         forward_origin = None
                     elif forward_origin is None:

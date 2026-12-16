@@ -74,15 +74,26 @@ BACKOUT_SIDE = .42
 # robot. The far side (behind the plane, projection > wall distance) is
 # wider still — field returns there bend up to ~25 mm off-plane at
 # tangent 0.32 m (runs ...434/...918 died at 57 mm gap on a +25 mm return
-# vs a 24 mm band), and a return behind the wall plane cannot be an
-# obstacle between robot and wall. The near side keeps the old band, so
+# vs a 24 mm band). Beyond that band the wall may have ended.
+# The near side keeps the old band, so
 # a genuine protrusion toward the robot still vetoes.
 WALL_BAND_BASE = .013
 WALL_BAND_NEAR = .035
 WALL_BAND_FAR = .075
-RELEASE = 1.22
+DETECT_AT = 1.22
 TURN_AT = .66
+# Estimate where the 12/4 steering arc needs to begin. The
+# independent rotation, map and live corridor checks still decide clearance.
+PIVOT_SIDE = .46
+ARC_ANGLE = .66
+ARC_INNER = 4
+ARC_RADIUS = .3254 * (12 + ARC_INNER) / (2 * (12 - ARC_INNER))
+EXIT_CLEAR_SCANS = 3
+EXIT_HOLD_SCANS = 5
 INTERCEPT = .60
+START_SIDE_MAX = .465  # at most 28 cm between the tire and tracked wall
+START_AWAY_MAX = math.radians(15)
+STRAIGHTEN_TIMEOUT = 7.
 # Follow approach shaping: desired heading offset per metre of gap error,
 # capped so a far start never commands a steep nose-in approach. Tuned
 # against the laggy hardware plant, not just the ideal test plant: the
@@ -91,6 +102,15 @@ INTERCEPT = .60
 # before the unwind takes hold (field runs at 4.1/.12 died at 32-35 mm).
 APPROACH_GAIN = 2.5
 APPROACH_CAP = .06
+
+
+def arc_start(side_distance):
+    """Forward run to open the side gap with a circular lead-in and tangent."""
+    rise = max(0., PIVOT_SIDE - side_distance)
+    angle = min(ARC_ANGLE, math.acos(max(0., 1. - rise / ARC_RADIUS)))
+    arc_rise = ARC_RADIUS * (1. - math.cos(angle))
+    tangent = max(0., rise - arc_rise) / math.tan(ARC_ANGLE)
+    return TURN_AT + ARC_RADIUS * math.sin(angle) + tangent
 
 
 @dataclass(frozen=True)
@@ -109,7 +129,7 @@ def fit_wall(points, front=False, short=False):
     """
     x, y = points.T
     a, b = (y, x) if front else (x, y)
-    lo, hi, limit = ((0., .54, 1.46) if short else (-.87, .27, 1.46)) if front else (-.32, .52, .95)
+    lo, hi, limit = ((-.54, .54, 1.46) if short else (-.87, .27, 1.46)) if front else (-.32, .52, .95)
     valid = (a >= lo) & (a <= hi) & (b > (.50 if front else .13)) & (b < limit)
     a, b = a[valid], b[valid]
     minimum = (5 if short else 7) if front else 8
@@ -136,7 +156,7 @@ def fit_wall(points, front=False, short=False):
     # Max inlier spacing allows one to two dropped C1 bins (5-degree steps at
     # wall range) without rejecting a wall that is otherwise fully supported.
     if (abs(s) > .68 or np.ptp(u) < ((.26 if short else .52) if front else .34)
-            or u.min() > ((0.01 if short else -.36) if front else -.08) or u.max() < .065
+            or u.min() > ((.10 if short else -.36) if front else -.08) or u.max() < .065
             or np.max(np.diff(np.sort(u))) > (.30 if front else .20)):
         return None
     norm = math.hypot(s, 1.)
@@ -146,6 +166,34 @@ def fit_wall(points, front=False, short=False):
     near = np.abs(along) < .125
     distance = np.median(projected[near]) if near.sum() >= 3 else c/norm
     return Plane(float(distance), math.atan(s), normal)
+
+
+def front_wall(points, side):
+    """Find the nearest supported face in the left wall's coordinate frame."""
+    aligned = rotate(points, -side.angle)
+    x, y = aligned.T
+    visible = aligned[(x > .50) & (x < 1.46) & (abs(y) <= .54)]
+    candidates = [fit_wall(aligned, front=True)]
+    # A farther wall can outvote a short face. Separate depth layers before
+    # consensus. A short face must reach the side wall within one C1 bin.
+    visible = visible[np.argsort(visible[:, 0])]
+    for layer in np.split(visible, np.flatnonzero(np.diff(visible[:, 0]) > .09)+1):
+        if len(layer) < 5:
+            continue
+        face = fit_wall(layer, front=True, short=True)
+        if face is not None:
+            support = layer[abs(layer @ face.normal - face.distance) < .020]
+            if len(support) >= 5 and support[:, 1].max() >= side.distance - .11:
+                candidates.append(face)
+    face = min((f for f in candidates if f is not None and abs(f.angle) < .115),
+               key=lambda f: f.distance, default=None)
+    if face is None:
+        return None
+    return Plane(face.distance, face.angle - side.angle, rotate(face.normal, side.angle))
+
+
+class ExitUncertain(Lost):
+    """A lane or map check that can be repeated while stopped before pivot."""
 
 
 class CornerRoom(Room):
@@ -160,9 +208,15 @@ class CornerRoom(Room):
         self.phase = "Acquire"
         self.confirm = 0
         self.angle_goal = None
+        self.exit_angle = None
+        self.straighten_start = None
         self.turn_start = None
         self.wall = None
         self.front = None
+        self.front_anchor = None
+        self.front_lost = 0
+        self.exit_holds = 0
+        self.predicted_blocked = None
         self.wall_normal = None
         self.wall_offset = None
         self.finish_origin = None
@@ -201,6 +255,11 @@ class CornerRoom(Room):
         return dict(phase=self.phase, tire_gap_mm=(
             round(1000*(self.wall.distance-TIRE_REACH)) if self.wall else None),
             front_mm=round(1000*self.front.distance) if self.front else None,
+            predicted_exit_blocked=self.predicted_blocked, exit_holds=self.exit_holds,
+            arc_start_mm=(round(1000 * arc_start(self.wall.distance))
+                          if self.phase == "Approach" and self.wall else None),
+            exit_deg=(round(math.degrees(self.exit_angle), 1)
+                      if self.exit_angle is not None else None),
             recover_mode=self.recover_mode,
             backout_mm=(round(1000*float(np.linalg.norm(self.pose[:2]-self.backout_origin)))
                         if self.backout_origin is not None else None))
@@ -210,6 +269,10 @@ class CornerRoom(Room):
         # mixes the old wall into the left sector, breaking the line fit.
         axis = (self.right_heading - self.pose[2]
                 if self.phase in ("Reacquire", "Follow exit") else 0.)
+        if self.phase in ("Ease out", "Check exit") and self.wall_normal is not None:
+            # Keep fitting the original wall in its recorded frame as the
+            # chassis turns. Still require live support and plane continuity.
+            axis = math.atan2(-self.wall_normal[0], self.wall_normal[1]) - self.pose[2]
         if abs(axis) > .72:
             raise Lost("Unexpected exit heading")
         wall = fit_wall(rotate(self.points, -axis) if axis else self.points)
@@ -267,12 +330,9 @@ class CornerRoom(Room):
         projection = self.points @ wall.normal
         tangent = x*wall.normal[1] - y*wall.normal[0]
         close_line = self._wall_line(wall, projection, tangent)
-        # An off-line return at or beyond the fitted wall plane is behind
-        # the wall, not between the robot and it, so it can never be a
-        # corridor/side obstacle. Only returns on the robot side of the
-        # plane (projection < wall.distance) classify as hazards. This is
-        # belt-and-braces with the wider far-side band in _wall_line.
-        other = ~close_line & (projection < wall.distance)
+        # A fitted plane can extend across an opening. Ignore only returns
+        # consistent with the measured wall, including the C1 far-side band.
+        other = ~close_line
         hazard = None
         if np.any(other & (np.hypot(x, y) <= .29)):
             hazard = "Obstacle beside wall"
@@ -365,9 +425,7 @@ class CornerRoom(Room):
         projection = self.points @ wall.normal
         tangent = x*wall.normal[1] - y*wall.normal[0]
         close_line = self._wall_line(wall, projection, tangent)
-        # Behind the wall plane cannot be a rear obstacle on the robot
-        # side of the wall; only robot-side off-line returns block here.
-        return bool(np.any(~close_line & (projection < wall.distance)
+        return bool(np.any(~close_line
                            & (x >= -BACKOUT_REAR) & (x <= 0.)
                            & (np.abs(y) <= BACKOUT_SIDE)))
 
@@ -419,16 +477,24 @@ class CornerRoom(Room):
         steering = int(np.clip(round(41*(side.angle + correction)), -6, 6))
         return 8 - max(steering, 0), 8 + min(steering, 0), "Recover"
 
-    def _early_exit_check(self, side):
-        # Predict the exit before steering away from the left wall. Even a
-        # single measured obstruction vetoes the proposed path. This check
-        # never grants clearance; that requires a connected map at the turn.
+    def _predicted_exit(self, side):
+        # Extrapolating a future pivot does not measure the current path.
+        # This forecast alone can never grant permission to turn.
         offset = np.linalg.solve([side.normal, self.front.normal],
-                                 [side.distance - .45, self.front.distance - TURN_AT])
+                                 [side.distance - PIVOT_SIDE, self.front.distance - TURN_AT])
         right = -math.pi/2 - self.front.angle
         x, y = rotate(self.points - offset, -right).T
-        if np.any((x >= -.29) & (x <= .54) & (abs(y) <= .34)):
-            raise Lost("Right exit blocked")
+        lane = (x >= -.29) & (x <= .54) & (abs(y) <= .34)
+        # Protect the predicted turning area before steering away from the
+        # wall. Only the far end of the outgoing lane can wait for a refit.
+        return bool(np.any(lane)), bool(np.any(lane & (x <= .34)))
+
+    def _hold_exit(self, reason):
+        self.confirm = 0
+        self.exit_holds += 1
+        if self.exit_holds >= EXIT_HOLD_SCANS:
+            raise Lost(reason)
+        return 0, 0, "Rechecking: " + reason
 
     def _check_exit(self, delta):
         # Full rotation disk, braking corridor and mapped approach, at every
@@ -437,13 +503,13 @@ class CornerRoom(Room):
             raise Lost("Insufficient room to rotate")
         x, y = rotate(self.points, -delta).T
         if np.any((x >= -.29) & (x <= .54) & (abs(y) <= .34)):
-            raise Lost("Right exit blocked")
+            raise ExitUncertain("Right exit blocked")
         heading = self.pose[2] + delta
         end = self.pose[:2] + .24*np.array([math.cos(heading), math.sin(heading)])
         route = cells(np.linspace(self.pose[:2], end, 20))
         dist = cv2.distanceTransform((self.grid < 0).astype("uint8"), cv2.DIST_L2, 5)
         if not np.all(dist[route[:, 1], route[:, 0]]*CELL > .32):
-            raise Lost("Right exit not mapped")
+            raise ExitUncertain("Right exit not mapped")
 
     def _pivot(self):
         delta = self.angle_goal - self.pose[2]
@@ -463,13 +529,18 @@ class CornerRoom(Room):
         if self.finished:
             return 0, 0, "Corner complete"
         try:
-            return self._command()
+            result = self._command()
+            if self.phase in ("Approach", "Check exit") and self.front is None:
+                # A pause before fitting the front breaks the clear-scan streak.
+                self.confirm = 0
+            return result
         except Lost as error:
             self._stopped = str(error)
             raise
 
     def _command(self):
         self.wall = self.front = None
+        self.predicted_blocked = None
         if np.min(np.linalg.norm(self.points, axis=1)) <= MIN_SIDE:
             if self.phase == "Recover":
                 # Already inside the reserve by definition (that's why we're
@@ -541,58 +612,113 @@ class CornerRoom(Room):
             # corridor is clear; a hazard here already returned above.
             # _recover_command re-checks the timeout and healthy gap.
             return self._recover_command(side)
-        self.front = fit_wall(self.points, front=True)
-        if self.front is None:
-            self.front = fit_wall(self.points, front=True, short=True)
+        if self.phase in ("Acquire", "Straighten", "Follow", "Approach", "Ease out", "Check exit"):
+            self.front = front_wall(self.points, side)
+            if self.front is not None and self.front_anchor is not None:
+                normal, offset = self.front_anchor
+                if abs(offset - self.pose[:2] @ normal - self.front.distance) > .06:
+                    raise Lost("Corner wall changed")
         if self.phase == "Recover":
             # Recover with no mode set: only reachable from a hand-built
             # state (_try_recover always sets one). Hold still rather
             # than drive on an unlabelled recovery.
             return 0, 0, "Recover"
-        if self.phase == "Acquire":
-            # Placement gates: the Follow steering converges in distance but
-            # holds a nose-in start angle (at the approach governor's cap the
-            # angle only unwinds as fast as it closes), so a start beyond
-            # ~5 degrees walks straight into the floor (field: -6.3 degree
-            # start, died at 35 mm). Reject beyond that; Recover handles
-            # breaches that develop after a good start.
-            if abs(side.angle) > .09 or side.distance > .36:
-                raise Lost("Start parallel to a nearby left wall")
+        if self.phase in ("Acquire", "Straighten"):
+            # Nose-in starts can close the tire gap before yaw catches up.
+            # Only extend the angle range for starts pointing away from the wall.
+            if not -.09 <= side.angle <= START_AWAY_MAX:
+                raise Lost("Start parallel to the left wall")
+            if side.distance > START_SIDE_MAX:
+                raise Lost("Start closer to the left wall")
             if self.front and self.front.distance < .90:
                 raise Lost("Start farther back from the corner")
-            self.confirm += 1
-            if self.confirm < 5:
-                return 0, 0, "Checking wall"
-            self.phase = "Follow"
-            self.confirm = 0
+            if self.phase == "Acquire":
+                self.confirm += 1
+                if self.confirm < 5:
+                    return 0, 0, "Checking wall"
+                self.confirm = 0
+                if side.angle <= .09:
+                    self.phase = "Follow"
+                else:
+                    self.phase = "Straighten"
+                    self.straighten_start = self.last
+            if self.phase == "Straighten":
+                if self.last - self.straighten_start > STRAIGHTEN_TIMEOUT:
+                    raise Lost("Start alignment timed out")
+                if side.angle > .055:
+                    return 4, 10, "Straightening along left wall"
+                self.phase = "Acquire"
+                self.confirm = 0
+                return 0, 0, "Recheck starting position"
 
-        if self.phase in ("Follow", "Ease out", "Check exit"):
+        if self.phase in ("Follow", "Approach", "Ease out", "Check exit"):
             perpendicular = self.front and abs(self.front.angle + side.angle) < .115
             if self.phase == "Follow":
-                self.confirm = self.confirm + 1 if perpendicular and self.front.distance <= RELEASE else 0
+                self.confirm = self.confirm + 1 if perpendicular and self.front.distance <= DETECT_AT else 0
                 if self.confirm >= 3:
-                    self.phase = "Ease out"
+                    normal = rotate(self.front.normal, self.pose[2])
+                    self.front_anchor = (normal, self.pose[:2] @ normal + self.front.distance)
+                    self.phase = "Approach"
                     self.confirm = 0
-            if self.phase in ("Ease out", "Check exit"):
+            if self.phase in ("Approach", "Ease out", "Check exit"):
                 if not perpendicular:
-                    raise Lost("Corner wall lost")
-                self._early_exit_check(side)
+                    # Keep the same depth anchor across a dropped face. Never
+                    # coast on the previous command or count a stale exit check.
+                    self.confirm = 0
+                    self.front_lost += 1
+                    if self.front_anchor is None or self.front_lost >= WALL_LOSS_CONFIRM_SCANS:
+                        raise Lost("Corner wall lost")
+                    return 0, 0, "Confirming corner wall"
+                self.front_lost = 0
+                self.predicted_blocked, turn_blocked = self._predicted_exit(side)
+                # A detected corner is still a straight wall-following segment.
+                # Check the entire exit *before* steering away, and never start
+                # a diagonal arc into a lane that is already known to be blocked.
+                commit = (self.phase != "Approach" or self.exit_holds > 0
+                          or self.front.distance <= arc_start(side.distance))
+                if turn_blocked or (commit and self.predicted_blocked):
+                    return self._hold_exit("Right exit blocked")
+                if self.phase == "Approach":
+                    self.confirm = self.confirm + 1 if not self.predicted_blocked else 0
+                    if commit:
+                        if self.confirm < EXIT_CLEAR_SCANS:
+                            return 0, 0, "Confirming clear approach"
+                        self.phase = "Ease out"
+                        self.confirm = 0
                 if self.front.distance <= TURN_AT or self.phase == "Check exit":
                     self.phase = "Check exit"
-                    # Check the actual right lane and the shallow intercept.
+                    # The square lane is mandatory. A diagonal shortcut is
+                    # optional: its rear corner can overlap the wall we just
+                    # followed even when the square exit is entirely clear.
                     right = -math.pi/2 - self.front.angle
                     if not -1.75 < right < -.81:
                         raise Lost("Unexpected corner angle")
-                    self._check_exit(right)
-                    self._check_exit(right + INTERCEPT)
+                    try:
+                        self._check_exit(right)
+                    except ExitUncertain as error:
+                        return self._hold_exit(str(error))
+                    try:
+                        self._check_exit(right + INTERCEPT)
+                        angle = INTERCEPT
+                    except ExitUncertain:
+                        angle = 0.
+                    if self.exit_angle is not None and self.exit_angle != angle:
+                        self.confirm = 0
+                    self.exit_angle = angle
+                    self.exit_holds = 0
                     self.confirm += 1
                     if self.confirm >= 4:
                         self.phase = "Pivot"
-                        self.angle_goal = self.pose[2] + right + INTERCEPT
+                        self.angle_goal = self.pose[2] + right + self.exit_angle
                         self.turn_start = self.last
                         self.right_heading = self.pose[2] + right
                     return 0, 0, "Check right exit"
+                self.exit_holds = 0
         if self.phase == "Reacquire":
+            if self.front_anchor is not None:
+                normal, offset = self.front_anchor
+                if abs(offset - self.pose[:2] @ normal - side.distance) > .06:
+                    raise Lost("Exit wall changed depth")
             if abs(self.pose[2] + side.angle - self.right_heading) > .10:
                 raise Lost("Unexpected exit wall")
             self.confirm += 1
@@ -621,6 +747,7 @@ class CornerRoom(Room):
         correction = float(np.clip(APPROACH_GAIN*error_m, -.13,
                 INTERCEPT if self.phase == "Follow exit" else APPROACH_CAP))
         if self.phase == "Ease out":
-            correction = -.525 if side.distance < .45 else -.32
-        steering = int(np.clip(round(41*(side.angle + correction)), -6, 6))
+            correction = -ARC_ANGLE if side.distance < PIVOT_SIDE else -.32
+        limit = 12 - ARC_INNER if self.phase == "Ease out" else 6
+        steering = int(np.clip(round(41*(side.angle + correction)), -limit, 6))
         return 12 - max(steering, 0), 12 + min(steering, 0), self.phase

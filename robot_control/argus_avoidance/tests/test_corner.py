@@ -9,9 +9,9 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 from argus_avoidance.c1 import Sweep
-from argus_avoidance.corner import CornerRoom, GAP, Plane, TIRE_REACH, fit_wall
+from argus_avoidance.corner import CornerRoom, GAP, Plane, TIRE_REACH, fit_wall, front_wall
 from argus_avoidance.corner_run import main, settings
-from argus_avoidance.indoor import Lost, points_from
+from argus_avoidance.indoor import Lost, points_from, rotate
 from argus_avoidance.indoor_run import run
 from argus_avoidance.usb_bridge import claim_phone_start, load_roam_args
 
@@ -40,6 +40,45 @@ def sweep(i, x=0., y=0., yaw=0., side=.235, front=1.30, south=-3., change=None):
 
 
 class CornerTests(unittest.TestCase):
+    def test_nearest_box_survives_yaw_and_background_majority(self):
+        # Five C1 bins on the box, none on center. The back wall is longer.
+        face = np.array([[1.076, y] for y in (-.114, -.027, .061, .148, .239)])
+        back = np.array([[1.42, y] for y in np.linspace(-.85, .25, 14)])
+        for yaw in (-.25, 0., .12, .35):
+            side = Plane(.251, yaw, rotate(np.array([0., 1.]), yaw))
+            found = front_wall(rotate(np.vstack((face, back)), yaw), side)
+            self.assertAlmostEqual(found.distance, 1.076)
+            self.assertAlmostEqual(found.angle, -yaw)
+            self.assertIsNone(front_wall(rotate(face[:4], yaw), side))
+
+    def test_missing_face_stops_before_rechecking_same_wall(self):
+        room = CornerRoom()
+        for i in range(9):
+            room.observe(sweep(i, front=1.02).scan(*POSE))
+            room.command()
+        self.assertEqual(room.phase, "Ease out")
+        with patch("argus_avoidance.corner.front_wall", return_value=None):
+            self.assertEqual(room.command(), (0, 0, "Confirming corner wall"))
+        room.observe(sweep(9, front=1.02).scan(*POSE))
+        self.assertEqual(room.command()[2], "Ease out")
+        with patch("argus_avoidance.corner.front_wall", return_value=None):
+            for i in range(10, 14):
+                room.observe(sweep(i, front=1.02).scan(*POSE))
+                self.assertEqual(room.command()[:2], (0, 0))
+            room.observe(sweep(14, front=1.02).scan(*POSE))
+            with self.assertRaisesRegex(Lost, "Corner wall lost"):
+                room.command()
+
+    def test_cannot_switch_to_background_during_release(self):
+        room = CornerRoom()
+        for i in range(9):
+            room.observe(sweep(i, front=1.02).scan(*POSE))
+            room.command()
+        self.assertEqual(room.phase, "Ease out")
+        room.observe(sweep(9, front=1.39).scan(*POSE))
+        with self.assertRaisesRegex(Lost, "Corner wall changed"):
+            room.command()
+
     def test_one_corner_and_hold_the_new_wall(self):
         x = y = yaw = 0.
         room = CornerRoom()
@@ -170,9 +209,7 @@ class CornerTests(unittest.TestCase):
         # Clean wall (45 mm gap) plus one robot-side return in the forward
         # corridor (x .30, y .20; 30 mm inside the fitted plane): a
         # persistent "Forward corridor obstructed" hazard, the field
-        # failure that ended run ...873. Robot-side matters: a return
-        # behind the wall plane is no longer an obstacle (see
-        # test_behind_wall_return_is_not_a_corridor_obstacle).
+        # failure that ended run ...873.
         pts = [[x, .230] for x in np.linspace(-.5, .55, 22)]
         pts.append([.30, .200])
         return np.array(pts)
@@ -215,13 +252,12 @@ class CornerTests(unittest.TestCase):
         room.points = np.vstack((self._wall_points(), [[-.30, 0.0]]))
         self.assertTrue(room._rear_blocked(wall))
         self.assertEqual(room.command(), (0, 0, "Confirming rear"))
-        # A point dead astern-low (robot side of the wall plane, inside the
-        # side envelope) blocks. A point beyond the wall plane at the same
-        # spot is behind the wall and no longer blocks (see _rear_blocked).
+        # The fitted wall may end. Off-line returns on either side of its
+        # extension inside the rear envelope must hold reverse at zero.
         room.points = np.vstack((self._wall_points(), [[-.30, .10]]))
         self.assertEqual(room.command(), (0, 0, "Confirming rear"))
         room.points = np.vstack((self._wall_points(), [[-.30, .40]]))
-        self.assertEqual(room.command(), (-8, -8, "Backing out"))
+        self.assertEqual(room.command(), (0, 0, "Confirming rear"))
         # Dead astern beyond the rear envelope does not block.
         room.points = np.vstack((self._wall_points(), [[-.60, 0.0]]))
         self.assertEqual(room.command(), (-8, -8, "Backing out"))
@@ -397,7 +433,7 @@ class CornerTests(unittest.TestCase):
         with self.assertRaisesRegex(Lost, "Forward corridor obstructed"):
             room._forward_clear(wall)
 
-    def test_behind_wall_return_is_not_a_corridor_obstacle(self):
+    def test_far_band_accepts_measured_wall_bend(self):
         # Regression (field): runs ...434/...918 died at 57 mm gap when
         # bin 64 (+0.33 m ahead, +25 mm behind the fitted plane vs a 24 mm
         # band) vetoed as "Forward corridor obstructed" -- at zero speed
@@ -520,6 +556,49 @@ class CornerTests(unittest.TestCase):
         self.assertEqual(out[2], "Follow")
         self.assertEqual(room.phase, "Follow")
 
+    def test_start_away_from_wall_straightens_then_rechecks(self):
+        room = CornerRoom()
+        for i in range(5):
+            room.observe(sweep(i, yaw=-.22, side=.38).scan(*POSE))
+            result = room.command()
+        self.assertEqual(result[:2], (4, 10))
+        for i in range(5, 51):
+            yaw = -.22 + (i-4)*.004
+            room.observe(sweep(i, yaw=yaw, side=.38).scan(*POSE))
+            result = room.command()
+            if room.phase == "Acquire":
+                break
+        self.assertEqual(result[:2], (0, 0))
+        self.assertEqual(room.phase, "Acquire")
+        for j in range(i+1, i+6):
+            room.observe(sweep(j, yaw=yaw, side=.38).scan(*POSE))
+            out = room.command()
+        self.assertEqual(out[2], "Follow")
+
+    def test_wider_start_preserves_limits_and_live_stop(self):
+        for kwargs in (dict(side=.51), dict(yaw=-.33)):
+            room = CornerRoom()
+            room.observe(sweep(0, **kwargs).scan(*POSE))
+            with self.assertRaises(Lost):
+                room.command()
+        room = CornerRoom()
+        for i in range(6):
+            room.observe(sweep(i, side=.45, yaw=-.13).scan(*POSE))
+            if i == 5:
+                room.points = np.vstack((room.points, [.4, -.2]))
+            out = room.command()
+        self.assertEqual(room.phase, "Straighten")
+        self.assertEqual(out[:2], (0, 0))
+
+    def test_alignment_times_out_without_progress(self):
+        room = CornerRoom()
+        for i in range(5):
+            room.observe(sweep(i, side=.30, yaw=-.16).scan(*POSE))
+            room.command()
+        room.last += 7.1
+        with self.assertRaisesRegex(Lost, "alignment timed out"):
+            room.command()
+
     def test_open_space_bad_start_and_lost_fit(self):
         # Identity/precondition failures still stop on the first scan.
         for args in (dict(side=.212), dict(front=.82), dict(yaw=.24)):
@@ -537,6 +616,110 @@ class CornerTests(unittest.TestCase):
         with self.assertRaisesRegex(Lost, "No continuous left wall"):
             room.command()
         self.assertIsNone(fit_wall(np.array([[0., .24], [.12, .24]])))
+
+    def test_distant_exit_return_does_not_veto_a_clear_approach(self):
+        room = CornerRoom()
+        for i in range(8):
+            room.observe(sweep(i, side=.30, front=1.21).scan(*POSE))
+            # Run ...120: persistent return in the predicted right lane.
+            room.points = np.vstack((room.points, [.72, -.64]))
+            left, right, state = room.command()
+        self.assertEqual(state, "Approach")
+        self.assertGreaterEqual(right, left)
+        self.assertTrue(room.telemetry()["predicted_exit_blocked"])
+        self.assertGreater(min(left, right), 0)
+        room.points = np.vstack((room.points, [.40, -.20]))
+        self.assertEqual(room.command()[:2], (0, 0))
+
+    def test_blocked_exit_must_not_start_a_diagonal_arc(self):
+        # Run ...494 began at 115 mm tire gap with a persistent return on
+        # the projected exit. Approach the decision point without yawing away.
+        room = CornerRoom()
+        for i in range(130):
+            x = .0025 * i
+            room.observe(sweep(i, x=x, side=.30, front=1.207).scan(*POSE))
+            room.points = np.vstack((room.points, [.714-x, -.634]))
+            try:
+                left, right, state = room.command()
+            except Lost as error:
+                self.assertEqual(str(error), "Right exit blocked")
+                self.assertGreater(x, .18)
+                self.assertEqual(room.phase, "Approach")
+                break
+            self.assertGreaterEqual(right, left)
+            self.assertNotEqual(state, "Ease out")
+        else:
+            self.fail("A persistent exit obstruction must stop the approach")
+
+    def test_clear_corner_delays_arc_until_needed(self):
+        room = CornerRoom()
+        for i in range(130):
+            x = .0025 * i
+            room.observe(sweep(i, x=x, side=.30, front=1.207).scan(*POSE))
+            left, right, state = room.command()
+            if state == "Ease out":
+                self.assertGreater(x, .18)
+                self.assertLess(x, .30)
+                self.assertGreater(left, right)
+                break
+            self.assertGreaterEqual(right, left)
+        else:
+            self.fail("Never turned toward a clear exit")
+
+    def test_near_exit_holds_at_zero_then_recovers_or_stops(self):
+        room = CornerRoom()
+        room.phase = "Ease out"
+        for i in range(8):
+            room.observe(sweep(i, side=.35, front=.77).scan(*POSE))
+            if i != 2:
+                room.points = np.vstack((room.points, [.14, -.50]))
+            if i == 7:
+                with self.assertRaisesRegex(Lost, "Right exit blocked"):
+                    room.command()
+            elif i == 2:
+                self.assertGreater(min(room.command()[:2]), 0)
+                self.assertEqual(room.exit_holds, 0)
+            else:
+                self.assertEqual(room.command(), (0, 0, "Rechecking: Right exit blocked"))
+
+    def test_map_gap_requires_four_new_clear_checks(self):
+        room = CornerRoom()
+        room.phase = "Check exit"
+        room.confirm = 3
+        for i in range(5):
+            room.observe(sweep(i, side=.45, front=.65).scan(*POSE))
+            room.grid.fill(0 if i == 0 else -3)
+            self.assertEqual(room.command()[:2], (0, 0))
+            self.assertEqual(room.phase, "Pivot" if i == 4 else "Check exit")
+            if i == 0:
+                self.assertEqual(room.confirm, 0)
+                self.assertEqual(room.exit_holds, 1)
+
+    def test_square_turn_when_original_wall_blocks_diagonal(self):
+        # Run ...208 cleared the right lane. The diagonal rectangle clipped
+        # the old left wall behind the axle. Require four full checks.
+        room = CornerRoom()
+        room.phase = "Check exit"
+        for i in range(4):
+            room.observe(sweep(i, side=.36, front=.65).scan(*POSE))
+            room.grid.fill(-3)
+            self.assertEqual(room.command()[:2], (0, 0))
+            self.assertEqual(room.phase, "Pivot" if i == 3 else "Check exit")
+        self.assertEqual(room.exit_angle, 0.)
+        self.assertAlmostEqual(room.angle_goal, room.right_heading)
+        self.assertAlmostEqual(room.angle_goal, -math.pi/2, delta=.06)
+        room.points = np.vstack((room.points, [.0, -.42]))
+        with self.assertRaisesRegex(Lost, "Right exit blocked"):
+            room.command()
+
+    def test_exit_cannot_jump_from_box_to_background_wall(self):
+        room = CornerRoom()
+        room.phase = "Reacquire"
+        room.right_heading = 0.
+        room.front_anchor = (np.array([0., 1.]), .63)
+        room.observe(sweep(0, side=.85).scan(*POSE))
+        with self.assertRaisesRegex(Lost, "changed depth"):
+            room.command()
 
     def test_exit_requires_map_and_live_disk(self):
         room = CornerRoom()
