@@ -1,5 +1,9 @@
 # Argus progress
 
+## 17 December 2026 · Planning checkpoint
+
+[**V1 build plan and bill of materials**](V1-BUILD-PLAN.md). Target: supervised autonomous hard-floor cleaning by December 31. Priorities are measured navigation/obstacle stopping and a working suction/bin/brush assembly. Wi-Fi adapter candidate: Cudy WU650 v1.0, pending revision and Pi kernel checks. Pi-hosted control is planned; ESP32 retained until verified. Internet login and remote monitoring are post-V1. No purchases, physical tests, firmware changes or deployments confirmed today.
+
 ## 16 December 2026 · Powered trials
 
 The Orange Pi ran the updated navigation package. Both trials stopped before the pivot. The first lost the short box face. The second tracked a wider board but could not confirm enough mapped clearance to turn. Both recorded complete sweeps throughout.
