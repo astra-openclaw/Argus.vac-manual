@@ -11,6 +11,8 @@ Updated 2026-12-17 (Asia/Taipei). Target: supervised, untethered, autonomous flo
 
 ## Bill of materials
 
+**Later Dec 17 revision:** [low-cost printable vacuum design and purchase list](V1-PRINTABLE-VACUUM.md) is authoritative for cleaning-system procurement. Print the bin, nozzle, duct, filter cassette, plenum, cradles and adjustable mounts using school resources; do not buy commercial bins or custom metal brackets. Core purchases NT$639–1,410 before shipping, Wi-Fi and cliff sensors; NT$969–1,860 with Wi-Fi. These are allowances and not verified combined checkout prices. The table below retains original component IDs; its initial budget is superseded for cleaning parts.
+
 Status: have = documented/reported present, not necessarily tested; check = inspect stock/specification before ordering; buy = proposed, not ordered. Prices are rough NT$ allowances for planning only, not live quotes. Do not duplicate existing stock. For electrical changes use qualified adult supervision, manufacturer ratings and protected assemblies; do not increase fuse size or alter battery protection based on this list.
 
 | ID | Part / specification | Qty | Status | Budget NT$ | Gate |
@@ -42,7 +44,7 @@ Status: have = documented/reported present, not necessarily tested; check = insp
 | B13 | JGA25-370 geared motor and matched controller | 1 set | V1 stretch | 250–550 | select only after roller load, shaft, speed and current requirements measured |
 | B14 | Optional wheel encoder/IMU or improved camera | TBD | Defer | TBD | evidence of need first |
 
-Baseline procurement allowance B01–B11 = NT$1,490–3,180 before shipping; roller stretch B12–B13 adds NT$400–900. Recalculate if parts are already owned. No seller, availability, actual delivery or exact blower/driver compatibility verified today. Budget does not authorize purchases.
+Original (superseded) procurement allowance B01–B11 = NT$1,490–3,180 before shipping; roller stretch B12–B13 adds NT$400–900. Recalculate if parts are already owned. No seller, availability, actual delivery or exact blower/driver compatibility verified today. Budget does not authorize purchases.
 
 ## Implementation checklist
 
@@ -52,18 +54,25 @@ Baseline procurement allowance B01–B11 = NT$1,490–3,180 before shipping; rol
 - [ ] Identify installed Mega firmware and verify independent timeout/stop; retain ESP32 rollback and known working profile. Back up Pi and capture service state.
 - [ ] Confirm stopped boot, phone stop, disconnect, stale sensor and command-loss behavior in stationary checks. No automatic restart after fault.
 
-### P0 — LiDAR, navigation and obstacle detection (Dec 18–23)
+### P0 — simple reactive coverage and obstacle detection (Dec 18–23)
+- [ ] Prioritize Justin's Dec 16 room-coverage goal over precise corner maneuvers. Implement a small, inspectable state machine in a separate candidate profile: stopped, forward exploration, edge follow when appropriate, choose verified alternate direction, fault stop. Use fresh local clearance across the full measured footprint; never force a turn or override uncertain clearance. Preserve command leases, independent stopping and previous controller rollback.
+- [ ] Make global mapping/pose estimation optional for initial movement; track coverage independently with overhead observation or coarse measured pose estimates. Compare against the old controller using the same bounded room and time. Record actual reachable area, repeats and stops; reactive roaming does not guarantee complete coverage.
+- [ ] Defer precise corner geometry and full SLAM/Nav2 migration until simple coverage is proven inadequate. Keep Dec 16 trials as regression evidence rather than a required exact maneuver.
 - [ ] Capture repeatable stationary scans with measured targets; record raw and binned scan, freshness, valid samples, angle and timestamps.
 - [ ] Measure pose error against independent straight/turn ground truth; quantify slip and calibration uncertainty.
 - [ ] Replay both Dec 16 failures; compare short-face extraction and clearance geometry without relaxing safety thresholds. Preserve logs and regression tests.
 - [ ] Compare simple clearance-aware exploration with current wall-following; stop when no verified route, choose another verified route rather than forcing a square corner.
-- [ ] Evaluate SLAM Toolbox/Nav2 with actual C1 driver, transforms and credible odometry as a separate candidate, not an automatic rewrite; keep existing bounded controller if integration jeopardizes V1.
+- [ ] Only after V1 or clear evidence of need, evaluate SLAM Toolbox/Nav2 with actual C1 driver, transforms and credible odometry. No dependency on SLAM for initial reactive navigation.
 - [ ] Track cleaned footprint, reachable coverage, repeat passes, collisions and intervention count. Unknown areas remain unknown, not cleaned.
 - [ ] Check camera actual frame formats and calibration; record limitations of floor appearance detector (not classifier/range sensor).
 - [ ] Verify obstacle detection and latched stop for low objects, dark/similar objects, stale camera/scan, blocked path; start with stationary checks and progress only under adult-supervised controlled testing. Bumper and cliff protections are additional layers. No stairs, pets or bystanders in test area.
 - [ ] Record repeatable physical results rather than only unit-test totals.
 
-### P0 — cleaning assembly (Dec 17–26, parallel)
+### P0 — modular printed cleaning assembly (Dec 17–26, parallel)
+- [ ] Follow [printable vacuum specification](V1-PRINTABLE-VACUUM.md): inventory school stock and measure chassis, actual filter and blower; make cardboard envelopes and small tolerance coupons first.
+- [ ] Design parametric CAD with separate adjustable nozzle, duct, removable bin, filter cassette, clean-air plenum, blower adapter, slotted rails, positive latches and mechanical secondary retention. Do not rely on rigid snap-fit alone on acrylic.
+- [ ] Validate unpowered fit; revise dimensions, export source CAD and individual STLs, check slicer and print in stages. Do not claim exact fit without physical checks.
+- [ ] Make suction-only hard-floor pickup and existing side brushes V1 scope; roller/roller motor and upgraded camera deferred.
 - [ ] Measure intake and usable space (older 85 x 45 mm intake is an unverified working estimate); design sealed nozzle, bin/filter upstream of blower, clean-air exhaust away from floor and sensor.
 - [ ] Inspect existing axial fan; compare suitable enclosed centrifugal blower against filter pressure loss and documented electrical limits; obtain adult review before ordering/energizing.
 - [ ] Print fit-check ducts/bin and secure serviceable filter; avoid exposed moving parts; no loose wiring near brushes.
