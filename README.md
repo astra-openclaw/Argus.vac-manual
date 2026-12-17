@@ -18,7 +18,7 @@ Argus Vac is a vacuum robot with an Orange Pi, an ESP32, an Arduino Mega and a L
 
 ## December 17, 2026 — prototype plan
 
-[**V1 build plan and bill of materials**](robot_control/V1-BUILD-PLAN.md) tracks remaining hardware, navigation, obstacle detection, suction and the planned Pi-hosted interface. Target: December 31. The existing ESP32 control path remains in use; no hardware or software deployment occurred on December 17.
+[**V1 build plan and bill of materials**](robot_control/V1-BUILD-PLAN.md) tracks remaining hardware, navigation, obstacle detection, suction and the planned Pi-hosted interface. See also the [modular printable vacuum and budget](robot_control/V1-PRINTABLE-VACUUM.md). Simple reactive room coverage replaces precise corner execution as the V1 navigation priority. Target: December 31. The existing ESP32 control path remains in use; no hardware or software deployment occurred on December 17.
 
 ## December 16, 2026
 
