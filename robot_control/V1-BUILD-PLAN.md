@@ -11,7 +11,7 @@ Updated 2026-12-17 (Asia/Taipei). Target: supervised, untethered, autonomous flo
 
 ## Bill of materials
 
-**Later Dec 17 revision:** [low-cost printable vacuum design and purchase list](V1-PRINTABLE-VACUUM.md) is authoritative for cleaning-system procurement. Print the bin, nozzle, duct, filter cassette, plenum, cradles and adjustable mounts using school resources; do not buy commercial bins or custom metal brackets. Core purchases NT$639–1,410 before shipping, Wi-Fi and cliff sensors; NT$969–1,860 with Wi-Fi. These are allowances and not verified combined checkout prices. The table below retains original component IDs; its initial budget is superseded for cleaning parts.
+**Later Dec 17 revision:** [low-cost printable vacuum design and purchase list](V1-PRINTABLE-VACUUM.md) is authoritative for cleaning-system procurement. Print the bin, nozzle, duct, filter cassette, plenum, cradles and adjustable mounts using school resources; do not buy commercial bins or custom metal brackets. Latest revision: reuse the owned San Ace 40. Target NT$420 for cleaning and bumper parts, NT$359 for Wi-Fi and extension, total NT$779 before shipping; allow NT$700–1,000 after checking school stock. Drivers, protection or fan replacement are conditional and excluded. Cliff sensors and other stretch items are not in this V1 cart; restrict tests to a supervised stair-free closed area. These are planning targets, not checkout quotes. The table below retains original component IDs; its initial budget is superseded for cleaning parts.
 
 Status: have = documented/reported present, not necessarily tested; check = inspect stock/specification before ordering; buy = proposed, not ordered. Prices are rough NT$ allowances for planning only, not live quotes. Do not duplicate existing stock. For electrical changes use qualified adult supervision, manufacturer ratings and protected assemblies; do not increase fuse size or alter battery protection based on this list.
 
@@ -28,7 +28,7 @@ Status: have = documented/reported present, not necessarily tested; check = insp
 | H09 | Acrylic plates, standoffs, fasteners, mounts | 3 decks reported | Have | 0 | check flex, secure every component |
 | H10 | Existing M12 3 Ah pack/adapter, protected distribution, cutoff/fuse, DC converter, Pi power bank | 1 set | Have/check | 0 | adult-assisted electrical inspection; actual ratings and fuse unverified |
 | H11 | N20 12 V side brush motors and printed mounts | 2 reported | Have/check | 0 | verify label (older N12 reference), brush fit and load |
-| H12 | San Ace 40 axial fan and old drive hardware | 1 set reported | Check | 0 | inventory; not assumed adequate or installed |
+| H12 | San Ace 40 axial fan and old drive hardware | 1 fan owned | Have/check | 0 | exact label, driver and filtered pickup unverified |
 | B01 | Cudy WU650 AC650 v1.0 USB Wi-Fi, expected RTL8811CU | 1 | Buy conditional | 280–350 | confirm revision and delivery; AP test on Pi |
 | B02 | Short USB 2.0 extension, strain relief | 1 | Buy/check | 50–100 | mount clear of motor wiring and C1 |
 | B03 | Enclosed, rated low-voltage centrifugal suction blower with published pressure/flow/current data | 1 | Select after fit/power review | 350–800 | no purchase until dimensions, filter pressure loss and available current checked |
@@ -69,12 +69,13 @@ Original (superseded) procurement allowance B01–B11 = NT$1,490–3,180 before 
 - [ ] Record repeatable physical results rather than only unit-test totals.
 
 ### P0 — modular printed cleaning assembly (Dec 17–26, parallel)
-- [ ] Follow [printable vacuum specification](V1-PRINTABLE-VACUUM.md): inventory school stock and measure chassis, actual filter and blower; make cardboard envelopes and small tolerance coupons first.
+- [ ] Follow [printable vacuum specification](V1-PRINTABLE-VACUUM.md): inventory school stock and measure chassis, actual filter and existing San Ace 40; make cardboard envelopes and small tolerance coupons first.
 - [ ] Design parametric CAD with separate adjustable nozzle, duct, removable bin, filter cassette, clean-air plenum, blower adapter, slotted rails, positive latches and mechanical secondary retention. Do not rely on rigid snap-fit alone on acrylic.
 - [ ] Validate unpowered fit; revise dimensions, export source CAD and individual STLs, check slicer and print in stages. Do not claim exact fit without physical checks.
 - [ ] Make suction-only hard-floor pickup and existing side brushes V1 scope; roller/roller motor and upgraded camera deferred.
+- [ ] Resolve newly reported front ~20 mm / rear nearly zero clearance first; identify lowest part, measure all corners, axle/caster geometry, correct rubbing/pitch, recheck footprint and LiDAR pose. Supersedes old ~51 mm clearance estimate. No final suction CAD before fit check.
 - [ ] Measure intake and usable space (older 85 x 45 mm intake is an unverified working estimate); design sealed nozzle, bin/filter upstream of blower, clean-air exhaust away from floor and sensor.
-- [ ] Inspect existing axial fan; compare suitable enclosed centrifugal blower against filter pressure loss and documented electrical limits; obtain adult review before ordering/energizing.
+- [ ] Identify existing San Ace 40 model and verify filtered pickup under supervised conditions; only consider a replacement blower if it fails. Obtain qualified adult review of electrical compatibility before energizing.
 - [ ] Print fit-check ducts/bin and secure serviceable filter; avoid exposed moving parts; no loose wiring near brushes.
 - [ ] Verify side brush motor labels, mounts, direction, driver match and guarded operation; evaluate main roller only after basic pickup works.
 - [ ] With qualified adult supervision, verify electrical load/thermal stability and stopped behavior under combined loads; do not increase fuse to solve overload.
