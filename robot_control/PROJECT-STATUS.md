@@ -1,5 +1,9 @@
 # Argus progress
 
+## 17 December 2026 · Revised V1 scope
+
+Justin prioritizes simple reactive room coverage over exact corner maneuvers, with existing clearance/stop safeguards intact. Use the school printer for a modular suction-only hard-floor system: removable bin, filter cassette, duct/nozzle, blower adapter and adjustable mounts. [Design and reduced shopping list](V1-PRINTABLE-VACUUM.md); [updated master checklist](V1-BUILD-PLAN.md). Main roller and advanced mapping are deferred. No final CAD, purchased components, implementation or fit validation today.
+
 ## 17 December 2026 · Planning checkpoint
 
 [**V1 build plan and bill of materials**](V1-BUILD-PLAN.md). Target: supervised autonomous hard-floor cleaning by December 31. Priorities are measured navigation/obstacle stopping and a working suction/bin/brush assembly. Wi-Fi adapter candidate: Cudy WU650 v1.0, pending revision and Pi kernel checks. Pi-hosted control is planned; ESP32 retained until verified. Internet login and remote monitoring are post-V1. No purchases, physical tests, firmware changes or deployments confirmed today.
