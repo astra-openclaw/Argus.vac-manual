@@ -2,6 +2,8 @@
 
 > **Archived notes.** Links into `updates/`, `text/`, `objects/`, `plans/` and `../workspace/` point to private working files that were not published with this manual, so many of them do not open here. Current documents are listed in [DOCUMENTS.md](../DOCUMENTS.md).
 
+2026-12-17 planning checkpoint: adopt the [V1 build plan and BOM](../robot_control/V1-BUILD-PLAN.md) as the current task register. Prioritize measured navigation and actual debris pickup; preserve the ESP32 control path as rollback, plan Pi-hosted UI and conditional Cudy WU650 v1.0 purchase, defer internet login and remote operation. No hardware test, purchase or deployment verified. Historical records below retain their dates.
+
 2026-11-22 source reconciliation: use the calibrated raw 7.5° heading and the
 later 14 November loaded trials in place of older 90°/pending-drive summaries.
 Keep the normal systemd phone profile capped at 20 seconds and 12%; the
