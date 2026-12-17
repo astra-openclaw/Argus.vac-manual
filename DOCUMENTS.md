@@ -6,6 +6,7 @@ The handbook is a November 2026 snapshot. For later changes, read the progress l
 
 ## Robot guides and test records
 
+- [V1 low-cost printable vacuum design and shopping list](robot_control/V1-PRINTABLE-VACUUM.md)
 - [V1 build plan and bill of materials (December 17)](robot_control/V1-BUILD-PLAN.md)
 - [December 16 powered navigation report](robot_control/progress/2026-12-16-navigation.md)
 
