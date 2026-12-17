@@ -2,6 +2,27 @@
 
 2026-12-17. Design specification and fit-check plan, not released STL/CAD, not a verified physical fit. Use school printer and existing stock where possible. The goal is hard-floor dry crumb pickup, with no main roller needed for V1.
 
+## 17 December revision — existing San Ace 40 and low chassis clearance
+
+Justin confirms he owns a San Ace 40 axial fan; exact model/rating and filtered pickup remain unverified. New reported clearance: front approximately 20 mm, rear nearly touching the floor. This supersedes the earlier ~51 mm estimate for current under-deck design. Identify whether the plate, mount, wiring or another component is lowest; measure on a flat floor with normal load and power off. Check both sides, axle and caster geometry. Correct mechanical pitch/rubbing before finalizing suction CAD, and repeat footprint and LiDAR pose measurements. Aim provisionally for 10–15 mm clearance at rigid chassis low points for a hard-floor prototype; nozzle clearance around 3–5 mm is an initial fit-test target only. Do not lower caster or buy wheels until the cause is identified. Existing cutout and internal envelope remain unverified. No final CAD release.
+
+V1 purchase targets, NT$ (planning allowances, not checkout quotes):
+
+| Item | Qty | Target |
+| --- | ---: | ---: |
+| Roborock S5/S50 pleated replacement filter | 2 | 80 |
+| Xiaomi/Roborock three-arm flexible side brush | 2 | 80 |
+| Closed-cell EVA foam sealing tape, 10 mm wide, 2–3 mm thick | 1 roll | 50 |
+| Flexible rubber/silicone sheet around 1 mm | 1 | 60 |
+| M3 × 8/12/16/20 mm screws, nuts, washers | 1 set | 80 |
+| Cable ties 100–150 mm | 1 pack | 30 |
+| KW11 lever microswitch (bumper) | 2 | 40 |
+| Cudy WU650 v1.0, conditional revision/kernel compatibility | 1 | 299 |
+| USB 2.0 extension, 30–50 cm | 1 | 60 |
+| Total | | 779 |
+
+Cleaning and bumper subtotal NT$420; communications NT$359. Reuse school stock first. Prices are planning targets, not verified cart prices; Shopee [S5/S50 consumables](https://shopee.tw/i.782842360.21416654514) and [WU650](https://shopee.tw/i.1604919208.54653752625) listings found, options/delivery unconfirmed. Use existing fan and existing compatible drivers if qualified adult review confirms safe operation. If driver, protection or fan replacement is necessary, assess separately before any purchase or powered operation. Chassis fit correction is print-first, actual geometry pending; no purchased wheels/caster yet. No cliff sensors, main roller or other stretch items in this V1 cart; stair-free closed supervised area only. School printing assumed available at no cost. Existing fan may not meet pickup goal; do not mark it validated.
+
 ## Air path and layout
 
 Floor → adjustable low-profile intake → short duct through existing acrylic cutout → removable dust bin (settling space and inlet deflector) → replaceable pleated filter with compressed perimeter gasket → clean-air plenum → purchased enclosed centrifugal blower → exhaust away from floor and sensors. Keep debris out of blower; never print an impeller or use an exposed rotating assembly. Avoid fine dust/liquid during prototype testing.
@@ -47,7 +68,7 @@ Print order: 1) cardboard templates and small coupons, 2) nozzle and duct, 3) bi
 
 Record bottom-deck opening width/depth and its position from axle midpoint; floor clearance loaded; free width/depth/height in proposed bin and fan locations; existing mounting hole centers/diameters and plate thickness; wheel/caster swept envelopes; side brush motor/hub labels and existing mounts; physical filter length/width/thickness/flange; exact enclosed blower model, mounting holes, inlet/outlet and datasheet; available route for bin removal. A ruler in overhead and side photos helps but does not replace fit checks.
 
-## Purchase list (NT$, planning allowance, not a live cart)
+## Earlier purchase allowance (superseded by revision above; retained for contingencies)
 
 | Part | Qty | NT$ | Buy / gate |
 | --- | ---: | ---: | --- |
