@@ -1,5 +1,9 @@
 # Argus V1: prototype build plan and bill of materials
 
+## 17 December printable hardware checkpoint
+
+[V1 PLA development plate registry](V1-PRINT-REGISTRY.md) records a 48-piece digitally checked prototype plate and alternatives for staged printing. CAD/STL/3MF were exported in the session, not installed or physically tested. Next gates: coupon fit, loaded clearance correction, actual fan and duct dimensions, bin/filter envelope, secure hardware/thermal review and safe test plan. Do not mark any P0 hardware task complete from CAD checks alone. Preserve N20 mounts and FLOW32 where physically suitable; no new rear underside parts.
+
 Updated 2026-12-17 (Asia/Taipei). Target: supervised, untethered, autonomous floor cleaning by 2026-12-31. This is a planning checkpoint, not a hardware test, purchase receipt or deployment.
 
 ## Evidence and scope
