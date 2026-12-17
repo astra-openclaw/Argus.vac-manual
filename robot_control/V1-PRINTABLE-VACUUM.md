@@ -1,5 +1,9 @@
 # Argus V1 — low-cost modular printable vacuum
 
+## 17 December PLA development plate D01
+
+See [V1 print registry](V1-PRINT-REGISTRY.md) for the 48-piece prototype plate, including universal M3 mounting rails, ribbed brackets, spacers, fan adapter, gasketed detachable duct interfaces, 9 mm fit-only nozzle and continuous shims, bin guides and retention stops, coupons and cable anchors. The school printer has PLA only. This supersedes the PETG printing assumption for these development parts; it does not establish PLA suitability near heat or for permanent structural loads. Historical FLOW32 and side-brush designs are reused as interfaces, not reprinted. Source and STLs were generated for download in the session; do not release as final CAD or label as physically validated. Print and measure coupons first; correct chassis pitch before nozzle installation or operation. No full bin/filter assembly is frozen until measured. All parts unvalidated; no actual slice or physical test.
+
 2026-12-17. Design specification and fit-check plan, not released STL/CAD, not a verified physical fit. Use school printer and existing stock where possible. The goal is hard-floor dry crumb pickup, with no main roller needed for V1.
 
 ## 17 December revision — existing San Ace 40 and low chassis clearance
