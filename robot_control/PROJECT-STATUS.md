@@ -1,5 +1,9 @@
 # Argus progress
 
+## 17 December 2026 · Clearance and budget revision
+
+Justin reports existing San Ace 40 fan, front clearance about 20 mm and rear nearly touching the floor. Correct chassis rubbing/pitch before final suction CAD. V1 shopping target NT$779 including conditional Wi-Fi, excluding cliff sensors and roller. Reuse fan first; actual fit, pickup and electrical compatibility are not yet verified. [Current printable design and cart](V1-PRINTABLE-VACUUM.md).
+
 ## 17 December 2026 · Revised V1 scope
 
 Justin prioritizes simple reactive room coverage over exact corner maneuvers, with existing clearance/stop safeguards intact. Use the school printer for a modular suction-only hard-floor system: removable bin, filter cassette, duct/nozzle, blower adapter and adjustable mounts. [Design and reduced shopping list](V1-PRINTABLE-VACUUM.md); [updated master checklist](V1-BUILD-PLAN.md). Main roller and advanced mapping are deferred. No final CAD, purchased components, implementation or fit validation today.
