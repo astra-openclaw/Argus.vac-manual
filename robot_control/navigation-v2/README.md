@@ -1,6 +1,8 @@
 # Argus navigation V2 · request for comments
 
-**Proposal only · not implemented or commissioned.** Can Argus keep exploring when a particular turn fails, without guessing that an unseen path is clear?
+**Offline prototype · not commissioned.** [Results and six simulation videos](RESULTS.md) · [Code PR](https://github.com/minesoil/Argus_Vac_Main_Code/pull/4)
+
+Can Argus keep exploring when a particular turn fails, without guessing that an unseen path is clear?
 
 The first milestone is autonomous navigation, not vacuum pickup. Start in a supervised, closed, stair-free test area. Disconnect Ethernet before the run. No Wi-Fi, phone, remote computer or global map is required for decisions. Export evidence afterwards.
 
