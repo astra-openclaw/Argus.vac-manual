@@ -1,5 +1,13 @@
 # Argus progress
 
+## 19 December 2026 · Navigation V2 offline verification
+
+The [verification report](progress/2026-12-19-navigation-v2.md) records the fix for a false hold during a delayed 180° turn, the test results and remaining limitations. The [V1 plan](V1-BUILD-PLAN.md) still requires physical obstacle-stop validation. No Pi deployment or firmware change.
+
+## 18 December 2026 · Classroom LiDAR session
+
+[Stationary observations](progress/2026-12-18-classroom.md) showed a range change when a box was introduced. The [V2 prototype](navigation-v2/README.md) explores alternate routes in simulation. The [six replays](navigation-v2/RESULTS.md) show the original simulation runs.
+
 ## 17 December 2026 · Clearance and budget revision
 
 Justin reports existing San Ace 40 fan, front clearance about 20 mm and rear nearly touching the floor. Correct chassis rubbing/pitch before final suction CAD. V1 shopping target NT$779 including conditional Wi-Fi, excluding cliff sensors and roller. Reuse fan first; actual fit, pickup and electrical compatibility are not yet verified. [Current printable design and cart](V1-PRINTABLE-VACUUM.md).

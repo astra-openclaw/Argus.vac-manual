@@ -163,6 +163,18 @@ function renderContent() {
   const type=ext(state.selected);
   if(imageExtensions.has(type) && !state.source){const img=el('img');img.src=rawURL(state.selected);img.alt=state.selected;img.onerror=()=>setNotice('Image could not be loaded. Open the raw file to inspect it.');area.append(img);}
   else if(imageExtensions.has(type))area.append(el('p','Image source is available through Raw file.','empty'));
+  else if(type==='mp4') {
+    const video=el('video');
+    video.controls=true;
+    video.preload='none';
+    video.playsInline=true;
+    video.setAttribute('aria-label',$('file-name').textContent);
+    video.onerror=()=>{
+      if(area.contains(video))setNotice('Video playback unavailable. Use Raw file to download this replay.');
+    };
+    video.src=rawURL(state.selected);
+    area.append(video);
+  }
   else if(['mp3','m4a','wav','ogg'].includes(type)) {const audio=el('audio');audio.controls=true;audio.preload='none';audio.src=rawURL(state.selected);area.append(audio);}
   else if(type==='pdf') {const frame=el('iframe');frame.title='PDF preview';frame.src=rawURL(state.selected);frame.setAttribute('sandbox','');area.append(frame);area.append(el('p','If your browser cannot display the PDF, use Raw file.'));}
   else if(!state.text && !['md','txt'].includes(type)) {area.append(el('p','Use Raw file to download this format.','empty'));const record=state.archive[state.selected];if(record?.readable){const a=el('a','Read the extracted text →');a.href='#file='+encodeURIComponent(record.readable);area.append(a);}}
@@ -179,7 +191,7 @@ async function openFile(path) {
   try {
     const file=state.files.find(f=>f.path===path);if(!file)throw Error('This path is not in the current repository. Choose a file from the browser.');
     if(imageExtensions.has(ext(path))){state.ready=true;$('file-meta').textContent=`Image · ${Math.ceil((file.size||0)/1024)} KB`;renderContent();return;}
-    if(['pdf','mp3','m4a','wav','ogg','pptx','docx','xlsx','stl','step','stp','shapr','fzz','fz','fzpz','iam','ipt','tflite','pgm','dae','ico'].includes(ext(path))){state.ready=true;$('file-meta').textContent=`${ext(path).toUpperCase()} · ${Math.ceil((file.size||0)/1024)} KB`;renderContent();return;}
+    if(['pdf','mp4','mp3','m4a','wav','ogg','pptx','docx','xlsx','stl','step','stp','shapr','fzz','fz','fzpz','iam','ipt','tflite','pgm','dae','ico'].includes(ext(path))){state.ready=true;$('file-meta').textContent=`${ext(path).toUpperCase()} · ${Math.ceil((file.size||0)/1024)} KB`;renderContent();return;}
     if(file.size>MAX_TEXT)throw Error('This file is larger than the 1 MB preview limit. Open it in GitHub or use Raw file.');
     const response=await fetch(rawURL(path));if(!response.ok)throw Error(`GitHub returned ${response.status}. Try Refresh or open the file in GitHub.`);
     const text=await response.text();if(request!==state.request)return;

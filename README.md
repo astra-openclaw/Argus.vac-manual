@@ -1,6 +1,6 @@
 # Argus Vac Manual
 
-[Project dashboard](https://minesoil.github.io/Argus.vac-manual/) · [Robot source and tests](https://github.com/minesoil/Argus_Vac_Main_Code) · [Progress log](robot_control/progress/2026-12-16-navigation.md)
+[Project dashboard](https://minesoil.github.io/Argus.vac-manual/) · [Robot source and tests](https://github.com/minesoil/Argus_Vac_Main_Code) · [Current status](robot_control/PROJECT-STATUS.md)
 
 Argus Vac is a vacuum robot with an Orange Pi, an ESP32, an Arduino Mega and a LiDAR sensor. This manual collects the build instructions, wiring diagrams, design decisions and test records.
 
@@ -8,6 +8,7 @@ Argus Vac is a vacuum robot with an Orange Pi, an ESP32, an Arduino Mega and a L
 
 | I want to… | Open |
 | --- | --- |
+| Review proposed autonomous navigation | [Navigation V2 RFC — not deployed](robot_control/navigation-v2/README.md) |
 | Understand how the boards work together | [System overview](handbook/01_HOW_IT_WORKS.md) and [Pi–ESP32 wiring](robot_control/argus_avoidance/PI-ESP32-WIRING.md) |
 | Set up the Orange Pi | [Beginner guide](robot_control/argus_avoidance/START-HERE.md) and [Linux and VS Code](handbook/02_LINUX_AND_VSCODE.md) |
 | Understand the phone controls | [ESP32 guide](robot_control/firmware/esp32_wifi_controlcam_auto/README.md) and [Phone Start design](robot_control/argus_avoidance/PHONE-START-DESIGN.md) |
@@ -15,6 +16,14 @@ Argus Vac is a vacuum robot with an Orange Pi, an ESP32, an Arduino Mega and a L
 | Check what has been tested | [Project status](robot_control/PROJECT-STATUS.md), [run logs](robot_control/progress/) and [verification reports](robot_control/argus_avoidance/reports/) |
 | Rebuild an earlier version | [November handbook](handbook/README.md) and [firmware provenance](handbook/evidence/FIRMWARE_PROVENANCE.md) |
 | Find a specific document | [Document index](DOCUMENTS.md) and [historical archive](archive/README.md) |
+
+## December 19, 2026 — Navigation V2 verification
+
+The [offline verification report](robot_control/progress/2026-12-19-navigation-v2.md) covers the half-turn fix, regression tests and matched simulations. The deployed controller is unchanged.
+
+## December 18, 2026 — school session
+
+[Classroom notes](robot_control/progress/2026-12-18-classroom.md) explain what the stationary box test showed. The [original results and replay gallery](robot_control/navigation-v2/RESULTS.md) show how six simulated scenarios informed the design.
 
 ## December 17, 2026 — prototype plan
 

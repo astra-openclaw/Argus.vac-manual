@@ -1,5 +1,9 @@
 # Argus V1: prototype build plan and bill of materials
 
+## 19 December navigation update
+
+The [Navigation V2 prototype](navigation-v2/README.md) implements the reactive approach in simulation. See the [classroom observations](progress/2026-12-18-classroom.md) and [offline verification](progress/2026-12-19-navigation-v2.md). The physical navigation and obstacle-stop tasks below remain open. The original December 17 plan follows.
+
 ## 17 December printable hardware checkpoint
 
 [V1 PLA development plate registry](V1-PRINT-REGISTRY.md) records a 48-piece digitally checked prototype plate and alternatives for staged printing. CAD/STL/3MF were exported in the session, not installed or physically tested. Next gates: coupon fit, loaded clearance correction, actual fan and duct dimensions, bin/filter envelope, secure hardware/thermal review and safe test plan. Do not mark any P0 hardware task complete from CAD checks alone. Preserve N20 mounts and FLOW32 where physically suitable; no new rear underside parts.
