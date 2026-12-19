@@ -5,13 +5,18 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
 
-test('Navigation V2 replay gallery', { timeout: 90000 }, async t => {
+for (const [version, expected] of [['v2', 6], ['v3', 3]]) {
+  test(`Navigation ${version} replay gallery`, { timeout: 90000 },
+    t => checkGallery(t, version, expected));
+}
+
+async function checkGallery(t, version, expected) {
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage();
   page.setDefaultTimeout(10000);
 
-  const dir = 'robot_control/navigation-v2/';
+  const dir = `robot_control/navigation-${version}/`;
   const report = dir + 'RESULTS.md';
   const files = [report, ...fs.readdirSync(dir + 'replays')
     .filter(name => name.endsWith('.mp4')).map(name => dir + 'replays/' + name)];
@@ -35,7 +40,7 @@ test('Navigation V2 replay gallery', { timeout: 90000 }, async t => {
   const links = page.locator('#file-content a[href$=".mp4"]');
   const video = page.locator('video');
   await links.first().waitFor();
-  assert.equal(await links.count(), 6);
+  assert.equal(await links.count(), expected);
   const played = new Set();
   for (const link of await links.all()) {
     const href = await link.getAttribute('href');
@@ -54,7 +59,7 @@ test('Navigation V2 replay gallery', { timeout: 90000 }, async t => {
     await page.goBack();
     await links.first().waitFor();
   }
-  assert.equal(played.size, 6);
+  assert.equal(played.size, expected);
 
   await page.goto(site + await links.first().getAttribute('href'));
   await page.reload();
@@ -63,4 +68,4 @@ test('Navigation V2 replay gallery', { timeout: 90000 }, async t => {
   await page.goto(site + '#file=large.txt');
   await page.getByText('Preview unavailable.').waitFor();
   assert.match(await page.locator('#notice').innerText(), /1 MB/);
-});
+}

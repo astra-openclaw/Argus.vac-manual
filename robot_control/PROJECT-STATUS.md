@@ -1,5 +1,9 @@
 # Argus progress
 
+## 19 December 2026 · V3 alpha
+
+[V3 simulation results and videos](navigation-v3/RESULTS.md) compare mapping and coverage guidance with V2.2. Average five-minute traversal improved, but one galley run ended early, the one-hour result fell and the outer wall band remained untouched. The separate robot software is unchanged. Physical validation remains open.
+
 ## 19 December 2026 · Navigation V2 offline verification
 
 The [verification report](progress/2026-12-19-navigation-v2.md) records the fix for a false hold during a delayed 180° turn, the test results and remaining limitations. The [V1 plan](V1-BUILD-PLAN.md) still requires physical obstacle-stop validation. No Pi deployment or firmware change.

@@ -1,5 +1,9 @@
 # Argus V1: prototype build plan and bill of materials
 
+## 19 December V3 simulation follow-up
+
+The [V3 report](navigation-v3/RESULTS.md) separates simulated brush width from body clearance. The 38 and 44 cm widths are hypotheses. Before changing the hardware record, measure actual brush reach and pickup on the assembled robot. All physical validation items below remain open.
+
 ## 19 December navigation update
 
 The [Navigation V2 prototype](navigation-v2/README.md) implements the reactive approach in simulation. See the [classroom observations](progress/2026-12-18-classroom.md) and [offline verification](progress/2026-12-19-navigation-v2.md). The physical navigation and obstacle-stop tasks below remain open. The original December 17 plan follows.

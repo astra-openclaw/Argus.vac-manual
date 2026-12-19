@@ -6,6 +6,8 @@ The handbook is a November 2026 snapshot. For later changes, read the progress l
 
 ## Robot guides and test records
 
+- [December 19 V3 alpha simulations, side brushes and limitations](robot_control/navigation-v3/RESULTS.md)
+
 - [December 19 half-turn fix and verification](robot_control/progress/2026-12-19-navigation-v2.md)
 - [December 18 classroom observations](robot_control/progress/2026-12-18-classroom.md)
 - [Navigation V2 design](robot_control/navigation-v2/README.md) and [original replay gallery](robot_control/navigation-v2/RESULTS.md)
