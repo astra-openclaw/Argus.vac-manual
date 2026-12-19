@@ -1,5 +1,9 @@
 # Argus progress
 
+## 19 December 2026 · V3.1 stationary floor test
+
+[Setup and findings](navigation-v31/FLOOR-CHECK.md). The Pi can evaluate live scans with motor output disabled. The first floor check returned BLOCKED. The active controller is unchanged.
+
 ## 19 December 2026 · V3.1 offline experiment
 
 [V3.1 findings and replays](navigation-v31/RESULTS.md). Peak position error in the nominal pocket fell below 1 cm. Standard traversal fell to 22.03%, and three combined-stress galley runs stopped early. Keep the robot unchanged.
