@@ -16,6 +16,12 @@
 
 **BLOCKED** means keep the robot stopped and investigate the listed issues. **STATIONARY_CHECK_ONLY** means the sampled conditions passed this diagnostic. Neither result is permission to energize the motors.
 
+## Ethernet disconnected with motor power off
+
+On December 19, the Pi recorded 86 fresh sweeps during 17.23 seconds without Ethernet. It observed the ESP32 operator Stop 6.23 seconds after the link dropped. The bridge stayed up and the reported wheel commands remained zero. This demonstrates the phone command reached the stopped controller. Braking under load remains unverified.
+
+The next floor check still failed LiDAR registration. Twenty subsequent sweeps supported only one of the two perpendicular wall directions. Straight-ahead distance alone cannot locate the robot. The active camera calibration was expired and an in-memory calibration check still flagged one region. Leave drive power off.
+
 ## What happened on the Pi
 
 The live check sampled 41 ticks over eight seconds. The oldest scan was 203 ms old. The camera’s floor calibration had expired and the ESP32 reported its guard unavailable. Forward clearance and pivot reserve both failed. The starting cell was excluded and none of 12 strips qualified. These are model results from real scans. Do not reduce the clearance thresholds to force a route.
