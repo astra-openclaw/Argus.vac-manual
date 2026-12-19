@@ -8,6 +8,7 @@ Argus Vac is a vacuum robot with an Orange Pi, an ESP32, an Arduino Mega and a L
 
 | I want to… | Open |
 | --- | --- |
+| Compare V3.1 with V3 | [Position error, coverage and three videos](robot_control/navigation-v31/RESULTS.md) |
 | Watch the V3 simulation comparisons | [Three replays and results](robot_control/navigation-v3/RESULTS.md) |
 | Review proposed autonomous navigation | [Navigation V2 RFC — not deployed](robot_control/navigation-v2/README.md) |
 | Understand how the boards work together | [System overview](handbook/01_HOW_IT_WORKS.md) and [Pi–ESP32 wiring](robot_control/argus_avoidance/PI-ESP32-WIRING.md) |

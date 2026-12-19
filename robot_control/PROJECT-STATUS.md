@@ -1,5 +1,9 @@
 # Argus progress
 
+## 19 December 2026 · V3.1 offline experiment
+
+[V3.1 findings and replays](navigation-v31/RESULTS.md). Peak position error in the nominal pocket fell below 1 cm. Standard traversal fell to 22.03%, and three combined-stress galley runs stopped early. Keep the robot unchanged.
+
 ## 19 December 2026 · V3 alpha
 
 [V3 simulation results and videos](navigation-v3/RESULTS.md) compare mapping and coverage guidance with V2.2. Average five-minute traversal improved, but one galley run ended early, the one-hour result fell and the outer wall band remained untouched. The separate robot software is unchanged. Physical validation remains open.
