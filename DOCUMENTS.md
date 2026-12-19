@@ -6,6 +6,10 @@ The handbook is a November 2026 snapshot. For later changes, read the progress l
 
 ## Robot guides and test records
 
+- [December 19 half-turn fix and verification](robot_control/progress/2026-12-19-navigation-v2.md)
+- [December 18 classroom observations](robot_control/progress/2026-12-18-classroom.md)
+- [Navigation V2 design](robot_control/navigation-v2/README.md) and [original replay gallery](robot_control/navigation-v2/RESULTS.md)
+
 - [V1 low-cost printable vacuum design and shopping list](robot_control/V1-PRINTABLE-VACUUM.md)
 - [V1 build plan and bill of materials (December 17)](robot_control/V1-BUILD-PLAN.md)
 - [December 16 powered navigation report](robot_control/progress/2026-12-16-navigation.md)

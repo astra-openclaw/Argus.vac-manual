@@ -2,7 +2,11 @@
 
 **Offline prototype · not commissioned.** [Results and six simulation videos](RESULTS.md) · [Code PR](https://github.com/minesoil/Argus_Vac_Main_Code/pull/4)
 
+[December 18 classroom notes](../progress/2026-12-18-classroom.md) · [December 19 verification](../progress/2026-12-19-navigation-v2.md)
+
 Can Argus keep exploring when a particular turn fails, without guessing that an unseen path is clear?
+
+### Proposed operating conditions
 
 The first milestone is autonomous navigation, not vacuum pickup. Start in a supervised, closed, stair-free test area. Disconnect Ethernet before the run. No Wi-Fi, phone, remote computer or global map is required for decisions. Export evidence afterwards.
 
