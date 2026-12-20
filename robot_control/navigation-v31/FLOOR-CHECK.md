@@ -6,6 +6,16 @@
 
 ## December 20 stationary check
 
+### Tracking a longer movement
+
+The [motor-off travel study](https://github.com/minesoil/Argus_Vac_Main_Code/blob/6d1a444f376e85cc388f73e08dd76d0d8a2e1438/robot_control/argus_avoidance/V32-LIDAR.md) updates its reference scan as the chassis moves. The Pi records a bounded set of sweeps while checking that the controller stays stopped. It calculates displacement after recording ends. Leave motor power off and never force the wheels.
+
+The first 180-sweep recording was stationary. The operator then moved the chassis 15 cm during a second attempt. The controller state request returned HTTP 503 and the bridge began restarting. The second recording could not be scored. No measured 15 cm result is available for this trial.
+
+The bridge recovered after ESP32 serial timeouts. The restart count reached 44. The cause remains unresolved. A later 300-sweep recording of a marked 15 cm move had one missing sector. Standard tracking stopped at sweep 48. Experimental workstation replay accepted 293 scans and estimated 11.1 cm forward and 2.2 cm left. The forward estimate fell 3.9 cm short. Standard replay of the stationary ending also differed between Pi and workstation.
+
+Keep drive power off. First compare the same recorded scans on both platforms, then repeat measured moves with independent endpoint and heading checks. The experimental options apply only to saved recordings. Neither enables driving.
+
 ### V3.2 live preview on the Pi
 
 The [multi-scan preview](https://github.com/minesoil/Argus_Vac_Main_Code/blob/0994b1ee31644d32cee0eb7c6316bbef78e5820e/robot_control/argus_avoidance/V32-LIDAR.md) now remembers measured points for two seconds. In a 100-sweep stationary test, 95 of 99 position comparisons agreed. The map retained 16 locations seen repeatedly but missing from the final sweep. A separate replay still showed an unobserved area near 26° left of forward. Old measurements cannot establish that a path is clear. The preview exits after recording and cannot drive. Keep motor power off for these checks.
