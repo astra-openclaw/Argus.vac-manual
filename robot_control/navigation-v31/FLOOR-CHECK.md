@@ -6,6 +6,12 @@
 
 ## December 20 stationary check
 
+### V3.2 live preview on the Pi
+
+The separate [V3.2 preview](https://github.com/minesoil/Argus_Vac_Main_Code/blob/ee3b06a91b9adfea5f613559c2858d5a3c8115db/robot_control/argus_avoidance/V32-LIDAR.md) ran for 100 live sweeps with drive power off. It matched 97 of 99 comparisons using 72 sectors. Two fits failed to converge, so the preview reported INCONCLUSIVE and exited. It has no drive interface. Phone Roam still starts the earlier demo.
+
+After five seconds of spin-up, a separate capture showed a gap near 26° left of forward in all 20 detailed scans. The gap persists after startup even though all 72 sectors have readings. A cardboard box is one possible explanation. The object has not been identified. Compare a different orientation before changing the sensor mount or the software limits.
+
 ### Follow-up on LiDAR resolution and Stop
 
 Justin reports that phone Stop halted earlier powered runs of the legacy LiDAR controller. The offline firmware tests also rejected delayed commands after a simulated link reset and after the assisted-manual guard recovered. The phone still selects the earlier controller. A powered V3.2 run has not been performed.
