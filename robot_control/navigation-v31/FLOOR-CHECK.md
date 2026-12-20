@@ -16,6 +16,8 @@ The bridge recovered after ESP32 serial timeouts. The restart count reached 44. 
 
 Keep drive power off. First compare the same recorded scans on both platforms, then repeat measured moves with independent endpoint and heading checks. The experimental options apply only to saved recordings. Neither enables driving.
 
+The subsequent in-memory comparison resolved the discrepancy on this recording. Both machines accepted 227/236 stationary scans. Experimental replay accepted 287/300 movement scans and estimated 11.3 cm forward and 2.3 cm left. The remaining 3.7 cm forward error still blocks powered testing. The Pi installation is unchanged.
+
 ### V3.2 live preview on the Pi
 
 The [multi-scan preview](https://github.com/minesoil/Argus_Vac_Main_Code/blob/0994b1ee31644d32cee0eb7c6316bbef78e5820e/robot_control/argus_avoidance/V32-LIDAR.md) now remembers measured points for two seconds. In a 100-sweep stationary test, 95 of 99 position comparisons agreed. The map retained 16 locations seen repeatedly but missing from the final sweep. A separate replay still showed an unobserved area near 26° left of forward. Old measurements cannot establish that a path is clear. The preview exits after recording and cannot drive. Keep motor power off for these checks.
