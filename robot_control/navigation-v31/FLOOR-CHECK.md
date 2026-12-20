@@ -6,6 +6,18 @@
 
 ## December 20 stationary check
 
+### Follow-up on LiDAR resolution and Stop
+
+Justin reports that phone Stop halted earlier powered runs of the legacy LiDAR controller. The offline firmware tests also rejected delayed commands after a simulated link reset and after the assisted-manual guard recovered. The phone still selects the earlier controller. A powered V3.2 run has not been performed.
+
+The new [V3.2 capture and replay study](https://github.com/minesoil/Argus_Vac_Main_Code/blob/4c158b55be00b7505d806625c196f91937b81aa3/robot_control/argus_avoidance/V32-LIDAR.md) measured about 10 revolutions per second and a median of 510 decoded measurement packets per revolution. Packets can include invalid returns. The Pi keeps the closest valid reading in each of 72 sectors for obstacle checks. This loses angular detail that could help match surfaces across scans. The new optional recording code preserves individual valid returns for future tests. It is disabled on the installed robot.
+
+In a later stationary recording, all 40 sweeps showed just one usable wall direction. The experimental matcher aligned 39 of 39 later scans to the first using nearby surfaces, and 38 of 39 consecutive pairs. One consecutive comparison failed to converge. Small offsets while parked demonstrate consistency. A measured movement test is still needed to check accuracy. The original floor check remains in place.
+
+The workstation can replay private recordings from the VS Code task **Argus offline - Replay local LiDAR study**. The second task **Argus offline - Compare 72 and 360 rays** uses synthetic rooms. Both run without the robot. Household scans stay out of GitHub.
+
+### Earlier weak wall fit
+
 After Argus moved, all 40 sweeps included the sector just left of straight back that had dropped out previously. The modeled forward and pivot margins stayed positive. None of the 40 sweeps gave the software enough straight wall segments to locate Argus. All 20 follow-up wall scores fell below the required 5. This leaves the cause of the earlier dropout unresolved.
 
 The [updated diagnostic](https://github.com/minesoil/Argus_Vac_Main_Code/blob/c33d14ec0ecb04f9d9af5a85415f55e4b63e7633/robot_control/argus_avoidance/V31-SHADOW.md) ran in memory and also reported the expired camera calibration and unavailable guard. The Pi files remain unchanged. The older copy may only print “registration” on this first failed scan.
