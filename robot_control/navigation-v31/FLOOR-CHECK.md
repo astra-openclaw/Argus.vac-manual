@@ -4,6 +4,14 @@
 
 **Keep motor power off.** The existing phone Roam button still selects the old corner demo. V3.1 reads the bridge’s LiDAR feed and cannot drive.
 
+## December 20 stationary check
+
+After Argus moved, all 40 sweeps included the sector just left of straight back that had dropped out previously. The modeled forward and pivot margins stayed positive. None of the 40 sweeps gave the software enough straight wall segments to locate Argus. All 20 follow-up wall scores fell below the required 5. This leaves the cause of the earlier dropout unresolved.
+
+The [updated diagnostic](https://github.com/minesoil/Argus_Vac_Main_Code/blob/c33d14ec0ecb04f9d9af5a85415f55e4b63e7633/robot_control/argus_avoidance/V31-SHADOW.md) ran in memory and also reported the expired camera calibration and unavailable guard. The Pi files remain unchanged. The older copy may only print “registration” on this first failed scan.
+
+For the next comparison, keep motor power off and use a spot where the scanner can see long, unobstructed sections of two perpendicular walls at sensor height. Furniture can interrupt a straight stretch even when the floor ahead is open. Keep the same thresholds and compare the wall fit before considering any powered work.
+
 ## When the operator returns
 
 1. Press Stop and verify zero wheel commands. With drive power disconnected, place the chassis on open, level floor away from obstacles and drops.
