@@ -16,6 +16,22 @@ In a later stationary recording, all 40 sweeps showed just one usable wall direc
 
 The workstation can replay private recordings from the VS Code task **Argus offline - Replay local LiDAR study**. The second task **Argus offline - Compare 72 and 360 rays** uses synthetic rooms. Both run without the robot. Household scans stay out of GitHub.
 
+### Checking a known movement
+
+Keep drive power off. With the robot stopped, record a baseline and mark a fixed chassis point on the floor. Use a ruler or a reference of known length to measure a small forward displacement. Avoid rotating the chassis. Record a second set only after Argus is stationary again and the reference has been removed. If the chassis resists movement, leave it in place. Never force the wheels or touch the scanner.
+
+The offline comparison reports how far forward the scan matcher thinks Argus moved. It uses the measured distance only to calculate error afterward. Sideways drift and heading are estimates unless measured independently. Multiple scans of the same two positions still represent one move.
+
+The VS Code task **Argus offline - Simulate 0.72 degree sampling** compares 500 evenly spaced synthetic rays with 72 sector minima from those same rays. The finer input reduced median position error from 1.20 to 0.64 mm in this experiment. A short Pi timing check used synthetic input only. The installed bridge still uses 72 sectors. The physical scanner's valid returns can have gaps and uneven spacing.
+
+### Results of the motor-off checks
+
+For the reported 15 cm move, the forward range shortened by 14.98 cm. All 20 scan pairs failed to match, and the displacement exceeded the local 10 cm search window. For the next reported 5 cm move, 17 of 20 pairs matched with a median 4.82 cm forward estimate. Three pairs did not converge. The precision of the hand measurements is unknown.
+
+Two approved temporary pauses allowed a check of individual C1 returns. The first timed out at startup. On the second attempt, the first complete scan took 2.19 seconds. All 20 startup sweeps had gaps. The widest gap was centered about 26° left of forward. Seven sweeps had an empty sector, and the other thirteen failed the detailed matcher's gap check. No high-resolution pose qualified.
+
+The original bridge was restored and verified stopped with fresh LiDAR data. The live controller still uses 5° sectors. No controller software or setting changed. The next investigation should check whether the gap persists after startup and follows the robot when its orientation changes. See the [measurements and offline test commands](https://github.com/minesoil/Argus_Vac_Main_Code/blob/26967956b5d3b046d23647699f3d397fea29c062/robot_control/argus_avoidance/V32-LIDAR.md).
+
 ### Earlier weak wall fit
 
 After Argus moved, all 40 sweeps included the sector just left of straight back that had dropped out previously. The modeled forward and pivot margins stayed positive. None of the 40 sweeps gave the software enough straight wall segments to locate Argus. All 20 follow-up wall scores fell below the required 5. This leaves the cause of the earlier dropout unresolved.
