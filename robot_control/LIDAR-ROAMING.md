@@ -1,5 +1,9 @@
 # Lidar roaming — implementation and commissioning record
 
+## 20 December 2026 · Which controller is active?
+
+The phone Roam action still uses the older controller. The V3.2 travel experiments read stopped-state scans and replay private captures. No live roaming behavior was changed. The [V3.2 handoff](navigation-v31/HANDOFF-V32.md) covers the next review and the [20 December field record](progress/2026-12-20-v32.md) separates the two strict failures from the offline endpoint estimate. Keep motor power off. The older trial profiles below are historical.
+
 ## 14 December 2026 review
 
 The Pi ran a bounded right-wall trial profile with a 30-second timeout.

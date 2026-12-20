@@ -1,5 +1,22 @@
 # V3.1 stationary floor test
 
+## 20 December follow-up · Before repeating a floor check
+
+[Current V3.2 handoff](HANDOFF-V32.md) · [Measurements and analysis](../progress/2026-12-20-v32.md)
+
+**Keep motor power off.** Read the saved results first. No additional physical movement is needed for the next offline review.
+
+| If you see | What it establishes | Next step |
+| --- | --- | --- |
+| `recorded: 300` and `LOST` | Acquisition completed but no valid continuous endpoint was produced. | Keep the recording. Report the fault and accepted count. |
+| `incomplete` on move04 | The strict tracker accepted one sweep before the first missing sector. | Review the recurring sector 67 gaps. Never treat unknown range as free space. |
+| `registration` on move05 | Tracking failed during a trial involving a two-stage lift. | Compare settled endpoints separately. Preserve LOST in the continuous record. |
+| HTTP 503, timeout or change of controller | Controller continuity is uncertain. | Leave the robot stopped and note the error and timing. Recheck communication before another trial. |
+
+Before any new hardware check, confirm drive power physically off, stopped state, no pending Start and stable controller communication afresh. An old PASS cannot establish current power. Do not force the wheels. Check with the teacher before any test that could back-drive the motors. A lift changes the test to endpoint comparison. Measure two chassis reference points and record the true displacement and angle.
+
+The short stopped-state check passed 50 reads after the earlier restart episode. Its duration does not establish long-term reliability. Neither the endpoint comparison nor earlier phone Stop experience qualifies V3.2 for a powered run.
+
 19 December 2026 · [Implementation and tests](https://github.com/minesoil/Argus_Vac_Main_Code/blob/1cebde013e533da90221cce8de3d2cbf4df5095f/robot_control/argus_avoidance/V31-SHADOW.md) · [Offline results](RESULTS.md)
 
 **Keep motor power off.** The existing phone Roam button still selects the old corner demo. V3.1 reads the bridge’s LiDAR feed and cannot drive.

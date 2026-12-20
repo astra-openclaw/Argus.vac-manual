@@ -1,5 +1,19 @@
 # Argus progress
 
+## 20 December 2026 · V3.2 movement validation pending
+
+[V3.2 handoff](navigation-v31/HANDOFF-V32.md) · [20 December field record](progress/2026-12-20-v32.md) · [Technical study](https://github.com/minesoil/Argus_Vac_Main_Code/blob/work/v31-shadow/robot_control/argus_avoidance/V32-LIDAR.md)
+
+| Area | Evidence | Remaining question |
+| --- | --- | --- |
+| Reproducibility | Windows and Pi agreed in memory on move03, 287/300 experimental matches, 113 mm forward for about 150 mm | Does the shortfall recur on independently measured continuous travel? |
+| Independent recordings | move04 lost on incomplete input after 1 accepted sweep. move05 lost registration after 66. | Can the system tolerate realistic sensing conditions while preserving clearance checks? |
+| Endpoint analysis | Separate offline fit around 186 mm and 3° after an approximate 200 mm lifted placement | How sensitive is it to initialization and measured heading? |
+| Communications | 50 stopped reads passed after an earlier HTTP 503 and ESP32 timeout | The cause of the restart sequence and long-term stability remain open. |
+| Physical testing | No V3.2 installation or powered run. Roam remains on older software. | Control integration, fresh guards, clearance, stopping and separate authorization remain outstanding. |
+
+Keep drive power off. The next review can use saved data. See the handoff before attempting a new trial.
+
 ## 19 December 2026 · V3.1 stationary floor test
 
 [Setup and findings](navigation-v31/FLOOR-CHECK.md). The Pi can evaluate live scans with motor output disabled. The first floor check returned BLOCKED. The active controller is unchanged.

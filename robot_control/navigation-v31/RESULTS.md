@@ -1,5 +1,7 @@
 # Argus V3.1 · Better position estimates, less floor covered
 
+> **Follow-up on 20 December.** For physical LiDAR recordings and outstanding blockers see the [V3.2 handoff](HANDOFF-V32.md) and [field record](../progress/2026-12-20-v32.md). Keep the simulation results below separate from physical validation.
+
 19 December 2026 · [Project status](../PROJECT-STATUS.md) · [Previous V3 results](../navigation-v3/RESULTS.md) · [Code PR #9](https://github.com/minesoil/Argus_Vac_Main_Code/pull/9) · [Data and VS Code instructions](https://github.com/minesoil/Argus_Vac_Main_Code/blob/f4ed2cf4840bd6535dce17147b9dcce72c989bd1/robot_control/argus_avoidance/results/2026-12-19-v31/README.md)
 
 **Keep V3.1 in simulation.** The robot estimated its position much more accurately in these rooms. It still spent too much time retracing its path. Three runs ended early, and the simulated brushes still missed the outer wall band.
