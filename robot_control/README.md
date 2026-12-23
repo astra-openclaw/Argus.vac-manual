@@ -1,8 +1,14 @@
 # Argus robot control
 
+## 24 December 2026 · Argus-Direct manual controller
+
+[Connection guide, boot recovery and field results](progress/2026-12-24-argus-direct.md)
+
+The Pi hosts the controller on Argus-Direct and sends manual commands to the Mega over USB. The latest handoff reports the camera and controller back online. Physical stopping and automatic obstacle protection remain unverified.
+
 **20 December 2026** · [V3.2 handoff](navigation-v31/HANDOFF-V32.md) · [20 December field record](progress/2026-12-20-v32.md) · [Stationary checks](navigation-v31/FLOOR-CHECK.md)
 
-Use the draft branches linked in the handoff for current LiDAR experiments. Phone Roam still selects the earlier controller. Keep motor power off.
+Use the draft branches linked in the handoff for current LiDAR experiments. The earlier Roam controller is documented for historical reference. Keep motor power off.
 
 [Open the code repository](https://github.com/minesoil/Argus_Vac_Main_Code/tree/main/robot_control) for the Orange Pi, ESP32 and Mega. Run offline checks from its repository root with `python robot_control/check_offline.py`.
 

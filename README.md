@@ -1,14 +1,20 @@
 # Argus Vac Manual
 
-## Resume V3.2 · 20 December 2026
+## 24 December 2026 · Argus-Direct manual controller
+
+[Connection guide, boot recovery and field results](robot_control/progress/2026-12-24-argus-direct.md)
+
+The Pi hosts the controller on Argus-Direct and sends manual commands to the Mega over USB. The latest handoff reports the camera and controller back online. Physical stopping and automatic obstacle protection remain unverified.
+
+## Earlier V3.2 field work · 20 December 2026
 
 [Start with the student and teacher handoff](robot_control/navigation-v31/HANDOFF-V32.md) · [Measurements and method](robot_control/progress/2026-12-20-v32.md) · [Floor checks](robot_control/navigation-v31/FLOOR-CHECK.md)
 
-The current question is how reliably LiDAR measures movement. The two latest recordings completed but tracking failed in both. The independent endpoint analysis covers a lifted placement only. Keep drive power off. The phone still uses older navigation.
+The V3.2 question was how reliably LiDAR measures movement. The two latest recordings completed but tracking failed in both. The independent endpoint analysis covers a lifted placement only. Keep drive power off. The older phone controller belonged to that trial.
 
 [Project dashboard](https://minesoil.github.io/Argus.vac-manual/) · [Robot source and tests](https://github.com/minesoil/Argus_Vac_Main_Code) · [Current status](robot_control/PROJECT-STATUS.md)
 
-Argus Vac is a vacuum robot with an Orange Pi, an ESP32, an Arduino Mega and a LiDAR sensor. This manual collects the build instructions, wiring diagrams, design decisions and test records.
+Argus Vac is a vacuum robot with an Orange Pi, an Arduino Mega, a camera and a LiDAR sensor. This manual collects the build instructions, wiring diagrams, design decisions and test records.
 
 ## Where to start
 

@@ -1,5 +1,11 @@
 # Argus progress
 
+## 24 December 2026 · Argus-Direct manual controller
+
+[Connection guide, boot recovery and field results](progress/2026-12-24-argus-direct.md)
+
+The Pi hosts the controller on Argus-Direct and sends manual commands to the Mega over USB. The latest handoff reports the camera and controller back online. Physical stopping and automatic obstacle protection remain unverified.
+
 ## 20 December 2026 · V3.2 movement validation pending
 
 [V3.2 handoff](navigation-v31/HANDOFF-V32.md) · [20 December field record](progress/2026-12-20-v32.md) · [Technical study](https://github.com/minesoil/Argus_Vac_Main_Code/blob/work/v31-shadow/robot_control/argus_avoidance/V32-LIDAR.md)

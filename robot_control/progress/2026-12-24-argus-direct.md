@@ -1,0 +1,40 @@
+# Argus-Direct field record · 23–24 December 2026
+
+## Connecting from the iPad
+
+Power up the Pi with the USB Wi-Fi adapter, camera, C1 and Mega connected. Allow 30–60 seconds for startup and recovery. Join **Argus-Direct** and open **[the controller](https://10.42.0.1:8833/)**. An offline network warning is expected. Keep the Wi-Fi password private because hotspot clients can operate the robot without a separate pairing key.
+
+The installed V3.3 manual controller uses the Orange Pi and USB Mega. The ESP32 is outside this command path. The website shows the live camera and raw C1 returns side by side in landscape and stacked in portrait. Red points use sensor zero at the top. Tap a point for angle and distance in millimetres.
+
+Manual speed defaults to 35% and can reach 100%. The joystick requires fresh video. Releasing it requests Stop, and the Mega has an independent 350 ms command timeout. Manual driving has **no automatic obstacle guard**. Keep motor power disconnected for bench checks. Acknowledged zero targets do not establish physical braking or wheel direction. Powered stopping and floor operation remain unverified.
+
+## What happened
+
+| Observation | Evidence and outcome |
+| --- | --- |
+| Hotspot missing after cold boot | The hotspot service reported active while the radio was in client mode. Restarting Direct restored channel 6. The installed recovery timer checks from 25 seconds after boot, then about every 15 seconds, and rechecks a failure after 3 seconds. It skips Development mode. Justin subsequently reported successful iPad association. |
+| Camera and Mega disappeared | The camera process stayed active while its source reported offline. At one check both USB devices were missing. Earlier, changing the Mega's hub port restored its CH340 connection. The latest handoff reports live frames again. The cause of the intermittent USB losses remains open. |
+| Controller page unavailable | The handoff reports C1 health check failure `status=2 error=0x0004` before the web server began processing requests. Restarting `argus-manual33.service` restored the page. The underlying C1 fault and any installed restart override remain unverified. |
+| Video flicker and delay | The browser now decodes offscreen and keeps the previous frame until a fresh one is ready. Native mode targets 60 fps. Earlier Pi-local samples measured 56 fps at the camera and 54 fps through the controller. Connection reuse later exposed about 43 ms per request. The buffering fix is committed, with Pi deployment and actual Safari performance still to verify. |
+
+## Stationary checks over Ethernet SSH
+
+Run from the Pi. These checks leave the Wi-Fi configuration alone.
+
+```bash
+systemctl is-active argus-network-hostapd argus-network-dnsmasq argus-camera argus-manual33
+systemctl show argus-manual33 -p Restart -p RestartUSec -p DropInPaths
+cd ~/argus/manual33 && ~/argus/v3-test/.venv/bin/python -B tools/check-manual33
+```
+
+Expect four active services and a PASS covering stopped targets, manual capability, camera and raw LiDAR. If USB devices disappear, check the hub and data cables first. If C1 protection persists, keep drive power off and investigate the fault before retrying. The Wi-Fi recovery timer does not monitor sensor health.
+
+## Network and deployment notes
+
+The RTL8811CU uses hostapd and dnsmasq on 2.4 GHz channel 6. The Pi serves 10.42.0.1/24 with leases from .20 through .90 and advertises neither a router nor DNS. Ethernet was used for SSH through Windows Internet Connection Sharing. Development mode switches the same radio to a trusted LAN while stopped. Confirm SSH within 120 seconds or Direct returns. A full wireless development round trip remains unverified.
+
+The handoff describes temporary forwarding, masquerading and a port 80 redirect to the camera. These were debugging changes. Their current state is unknown. Keep them out of persistent setup. The handoff listed HTTP, while the controller source and earlier Pi checks used HTTPS on 8833. Verify the live protocol if the deployed service differs. The camera snapshot service uses loopback port 8080 and obstacle preview uses 8767.
+
+The last Pi software run passed 39 tests before the final buffering change. The manual service, camera feed and C1 were checked while stopped. V3.4 and V3.5 navigation studies remain offline experiments.
+
+[Code and service details](https://github.com/minesoil/Argus_Vac_Main_Code/blob/work/v31-shadow/robot_control/argus_avoidance/V33.md) · [Hotspot recovery](https://github.com/minesoil/Argus_Vac_Main_Code/blob/work/v31-shadow/robot_control/argus_avoidance/tools/wifi33/README.md)
