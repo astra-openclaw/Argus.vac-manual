@@ -60,3 +60,13 @@ The handoff describes temporary forwarding, masquerading and a port 80 redirect 
 The last Pi software run passed 39 tests before the final buffering change. The manual service, camera feed and C1 were checked while stopped. V3.4 and V3.5 navigation studies remain offline experiments.
 
 [Code and service details](https://github.com/minesoil/Argus_Vac_Main_Code/blob/work/v31-shadow/robot_control/argus_avoidance/V33.md) · [Hotspot recovery](https://github.com/minesoil/Argus_Vac_Main_Code/blob/work/v31-shadow/robot_control/argus_avoidance/tools/wifi33/README.md)
+
+## Supervised qualification update · 24 December
+
+[Code PR #11](https://github.com/minesoil/Argus_Vac_Main_Code/pull/11) contains the USB guard, parked replay and zero-output trial at 7c2feac. The three results below answer different questions.
+
+- **Manual, wheels raised:** both wheels turned and stopped after a single 10% command was not renewed. The Pi reported lease expiry and zero targets by 496 ms, before the backup Stop at 601 ms. This does not isolate the Mega watchdog or establish floor stopping distance.
+- **Simulated wheels, live C1:** the bounded straight run ended at the half-second limit. A separate injected obstacle stopped simulated output on the next observation.
+- **Real USB, motor supply disconnected:** the latest attempt timed out disarmed before three consecutive complete revolutions. Missing-bin counts were 5: 8, 15: 5, 48: 5. These are per-bin counts, not a total of distinct failed sweeps. No arm or drive frames were issued. Calibration was unchanged and both USB ports were released. The manual controller and legacy bridge were left inactive.
+
+Next: inspect raw returns for those sectors without arming. Distinguish persistent scanner-relative gaps from room-dependent gaps. Unknown sectors are not clear space. Powered autonomy is not qualified.
