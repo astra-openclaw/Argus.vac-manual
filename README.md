@@ -1,10 +1,12 @@
 # Argus Vac Manual
 
-## 24 December 2026 · Argus-Direct manual controller
+## 24 December 2026 · Home handoff
+
+**[Start here: Justin and the next AI](robot_control/navigation-v31/HANDOFF-HOME-2026-12-24.md)** · [Motion evidence and simulation videos](robot_control/progress/2026-12-24-motion.md)
 
 [Connection guide, boot recovery and field results](robot_control/progress/2026-12-24-argus-direct.md)
 
-The Pi hosts the controller on Argus-Direct and sends manual commands to the Mega over USB. The latest handoff reports the camera and controller back online. Physical stopping and automatic obstacle protection remain unverified.
+The Pi hosts the controller on Argus-Direct and sends manual commands to the Mega over USB. The camera worked at the last check. The manual service was left inactive after the supervised zero-output test. Keep motor power disconnected. Powered autonomy and braking on the floor are unverified.
 
 ## Earlier V3.2 field work · 20 December 2026
 
