@@ -16,6 +16,20 @@ For a flat box square to the robot, use the forward distance from the scanner to
 
 The [earlier profile](2026-12-16-navigation.md) places the C1 80 mm ahead of the drive axle. That is a different offset. The [estimated 370 mm tire span](../V1-BUILD-PLAN.md) implies 185 mm on each side only if the sensor is centred and the tires are the widest points. Measure both sides of the assembled robot before using that width for clearance decisions.
 
+## Parked box check · 24 December
+
+With drive power disconnected, a read-only diagnostic sampled the manual controller's C1 feed. The camera confirmed the scene changes. The diagnostic checked 400 mm ahead of the nose across a provisional 185 mm on each side of the scanner, using the configured 7.5° front angle. All 180 samples had advancing sequence numbers, met the 300 ms freshness limit and contained returns in each of the 36 forward 5° sectors.
+
+| Scene | Median nearest forward gap in estimated width | Median centre gap | Sampled zone |
+| --- | ---: | ---: | --- |
+| Original box placement | 972 mm | 1,457 mm | 60/60 CLEAR |
+| Box removed | 1,422 mm | 1,458 mm | 60/60 CLEAR |
+| Upright box placed close | 210 mm | 262 mm | 60/60 BLOCKED |
+
+Gaps are forward projections minus the 70 mm nose offset. The centre statistic uses rays within 2° of the configured forward direction. The first placement mainly changed returns to the left of centre. In the close trial the camera showed a roughly centred face, but LiDAR changes were asymmetric. Verify alignment with measured targets before making steering decisions. These are not ground-truth distances or a complete edge test.
+
+**CLEAR only describes the sampled area at LiDAR height.** This was not an automatic braking test. During USB recovery the camera and Mega reappeared, but the running controller still held the disconnected Mega serial device. Live sensors and a running web server did not prove a working motor link. No drive commands were issued by the diagnostic.
+
 ## What happened
 
 | Observation | Evidence and outcome |
