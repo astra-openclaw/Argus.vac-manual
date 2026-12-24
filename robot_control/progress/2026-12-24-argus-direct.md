@@ -14,7 +14,7 @@ Justin measured **70 mm (7 cm) from the centre of the C1 rotation axis to the fr
 
 For a flat box square to the robot, use the forward distance from the scanner to the face, then subtract 70 mm to get the gap ahead of the nose. A box 250 mm ahead of the nose should be about 320 mm from the C1 on the robot's centreline. This is a placement example, not a test result. Do not subtract 70 mm from an oblique range without projecting it onto the forward axis first.
 
-The [earlier profile](2026-12-16-navigation.md) places the C1 80 mm ahead of the drive axle. That is a different offset. The [estimated 370 mm tire span](../V1-BUILD-PLAN.md) implies 185 mm on each side only if the sensor is centred and the tires are the widest points. Measure both sides of the assembled robot before using that width for clearance decisions.
+The [earlier profile](2026-12-16-navigation.md) places the C1 80 mm ahead of the drive axle. That is a different offset. Justin confirmed that the [370 mm tire span](../V1-BUILD-PLAN.md) runs from the outside of the left tire to the outside of the right tire. Using 185 mm per side for the body assumes the sensor is centred and nothing projects beyond the tires. Measure both sides of the assembled robot before using that width for clearance decisions.
 
 ## Parked box check · 24 December
 
