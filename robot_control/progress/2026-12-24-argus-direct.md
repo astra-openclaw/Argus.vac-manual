@@ -67,6 +67,14 @@ The last Pi software run passed 39 tests before the final buffering change. The 
 
 - **Manual, wheels raised:** both wheels turned and stopped after a single 10% command was not renewed. The Pi reported lease expiry and zero targets by 496 ms, before the backup Stop at 601 ms. This does not isolate the Mega watchdog or establish floor stopping distance.
 - **Simulated wheels, live C1:** the bounded straight run ended at the half-second limit. A separate injected obstacle stopped simulated output on the next observation.
-- **Real USB, motor supply disconnected:** the latest attempt timed out disarmed before three consecutive complete revolutions. Missing-bin counts were 5: 8, 15: 5, 48: 5. These are per-bin counts, not a total of distinct failed sweeps. No arm or drive frames were issued. Calibration was unchanged and both USB ports were released. The manual controller and legacy bridge were left inactive.
+- **Real USB, motor supply disconnected:** the three-second attempt timed out disarmed before three consecutive complete revolutions. Missing-bin counts were 5: 8, 15: 5, 48: 5. These are per-bin counts, not a total of distinct failed sweeps. No arm or drive frames were issued. Calibration was unchanged and both USB ports were released. The manual controller and legacy bridge were left inactive.
 
-Next: inspect raw returns for those sectors without arming. Distinguish persistent scanner-relative gaps from room-dependent gaps. Unknown sectors are not clear space. Powered autonomy is not qualified.
+### Six-second startup window: motor-off test passed
+
+Two sensor-only tests first got three complete scans in a row at 3.19 and 3.31 seconds. The old test gave up at three seconds. [Revision e8e1d1b](https://github.com/astra-openclaw/Argus_Vac_Main_Code/commit/e8e1d1b9869eeacac493431eeaf9849dbfb0705f) gives the scanner six seconds to get ready **before** arming. It does not relax the rules while running.
+
+- After 3.398 seconds, scan 15 completed the readiness check.
+- Scans 16–18 agreed on straight travel. On scans 18–22 the Mega confirmed all five messages. Each requested zero speed on both wheels.
+- The half-second timer ended the trial. The controller confirmed stopped targets and released both USB ports. Calibration stayed unchanged.
+
+This proves the decision and communication chain worked in this trial, not that the robot can brake on the floor. The drive supply was disconnected. A separate powered controller, tested motion limits and supervised approval are still needed. The manual service was left inactive.
