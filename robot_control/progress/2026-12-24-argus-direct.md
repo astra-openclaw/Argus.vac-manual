@@ -8,6 +8,14 @@ The installed V3.3 manual controller uses the Orange Pi and USB Mega. The ESP32 
 
 Manual speed defaults to 35% and can reach 100%. The joystick requires fresh video. Releasing it requests Stop, and the Mega has an independent 350 ms command timeout. Manual driving has **no automatic obstacle guard**. Keep motor power disconnected for bench checks. Acknowledged zero targets do not establish physical braking or wheel direction. Powered stopping and floor operation remain unverified.
 
+## Front clearance reference · 24 December
+
+Justin measured **70 mm (7 cm) from the centre of the C1 rotation axis to the front edge of the robot**, horizontally along the robot's forward direction. This is a body dimension, not a braking distance or a safety margin.
+
+For a flat box square to the robot, use the forward distance from the scanner to the face, then subtract 70 mm to get the gap ahead of the nose. A box 250 mm ahead of the nose should be about 320 mm from the C1 on the robot's centreline. This is a placement example, not a test result. Do not subtract 70 mm from an oblique range without projecting it onto the forward axis first.
+
+The [earlier profile](2026-12-16-navigation.md) places the C1 80 mm ahead of the drive axle. That is a different offset. The [estimated 370 mm tire span](../V1-BUILD-PLAN.md) implies 185 mm on each side only if the sensor is centred and the tires are the widest points. Measure both sides of the assembled robot before using that width for clearance decisions.
+
 ## What happened
 
 | Observation | Evidence and outcome |
